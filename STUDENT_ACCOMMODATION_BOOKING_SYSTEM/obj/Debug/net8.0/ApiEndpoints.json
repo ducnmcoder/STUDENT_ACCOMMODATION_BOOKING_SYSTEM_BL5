@@ -1,0 +1,89 @@
+[
+  {
+    "ContainingType": "STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Controllers.AuthApiController",
+    "Method": "AdminOnly",
+    "RelativePath": "api/auth/admin-only",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Controllers.AuthApiController",
+    "Method": "GuardOnly",
+    "RelativePath": "api/auth/guard-only",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Controllers.AuthApiController",
+    "Method": "Login",
+    "RelativePath": "api/auth/login",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Controllers.LoginRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Controllers.AuthApiController",
+    "Method": "GetCurrentUser",
+    "RelativePath": "api/auth/me",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Controllers.AuthApiController",
+    "Method": "StudentOnly",
+    "RelativePath": "api/auth/student-only",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Controllers.StudentRoomsApiController",
+    "Method": "Available",
+    "RelativePath": "api/student/rooms/available",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "Building",
+        "Type": "System.String",
+        "IsRequired": false
+      },
+      {
+        "Name": "Floor",
+        "Type": "System.Nullable\u00601[[System.Int16, System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+        "IsRequired": false
+      },
+      {
+        "Name": "Capacity",
+        "Type": "System.Nullable\u00601[[System.Int16, System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+        "IsRequired": false
+      },
+      {
+        "Name": "Date",
+        "Type": "System.Nullable\u00601[[System.DateOnly, System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+        "IsRequired": false
+      }
+    ],
+    "ReturnTypes": []
+  }
+]
