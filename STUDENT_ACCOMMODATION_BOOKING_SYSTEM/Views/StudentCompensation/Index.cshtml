@@ -1,0 +1,118 @@
+@model List<STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models.StudentCompensationItem>
+@{
+    Layout = "_StudentLayout";
+    ViewData["Title"] = "Đền bù thiệt hại";
+    ViewData["StudentNav"] = "compensation";
+    var unpaidCount = Model.Count(i => i.PayOsVerifiedAt is null);
+    var payOsConfigured = ViewBag.PayOsConfigured is true;
+}
+
+<header class="page-header">
+    <div>
+        <div class="eyebrow dark">THIẾT BỊ PHÒNG</div>
+        <h1>Đền bù thiệt hại</h1>
+        <p>Các sự cố do sinh viên gây ra đã được Admin xác nhận.</p>
+    </div>
+</header>
+
+@if (!payOsConfigured)
+{
+    <div class="alert alert-info" role="status">Chưa cấu hình khóa payOS và URL ứng dụng nên chưa thể tạo mã QR thanh toán.</div>
+}
+
+@if (unpaidCount > 0)
+{
+    <div class="alert alert-warning" role="status">
+        Bạn còn @unpaidCount sự cố chưa đền bù. Điểm uy tín tháng hiện tại được hiển thị là 0 cho đến khi hoàn tất tất cả khoản đền bù.
+        Nếu thanh toán trong tháng ghi nhận sự cố, điểm đã bị trừ trong tháng đó vẫn giữ nguyên.
+    </div>
+}
+else if (Model.Count > 0)
+{
+    <div class="alert alert-success" role="status">Bạn đã hoàn tất các khoản đền bù. Điểm uy tín tháng hiện tại được tính theo lịch sử điểm của tháng.</div>
+}
+
+<section class="profile-card">
+    <h2 class="h4 mb-3">Danh sách thiết bị</h2>
+    @if (Model.Count == 0)
+    {
+        <p class="text-muted mb-0">Bạn không có sự cố cần đền bù.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>Thiết bị</th><th>Phòng</th><th>Loại sự cố</th><th>Thời gian ghi nhận</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><strong>@item.AssetName</strong><small class="d-block text-muted">@item.AssetTag · #@item.IncidentId</small></td>
+                        <td>@item.RoomCode</td>
+                        <td>@(item.IncidentType == "MISSING" ? "Thất lạc" : "Hư hỏng")</td>
+                        <td>@SystemTime.ToMachineLocal(item.ReportedAt).ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            @if (item.PayOsVerifiedAt.HasValue)
+                            {
+                                <span class="badge bg-success">Đã đền bù</span>
+                            }
+                            else if (item.CompensationAmount.HasValue)
+                            {
+                                <span class="badge bg-warning text-dark">Chưa đền bù</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Chờ cơ sở vật chất báo giá</span>
+                            }
+                        </td>
+                        <td>
+                            @if (item.PayOsVerifiedAt.HasValue)
+                            {
+                                <span>@SystemTime.ToMachineLocal(item.PayOsVerifiedAt.Value).ToString("dd/MM/yyyy HH:mm")</span>
+                            }
+                            else if (item.CompensationAmount.HasValue)
+                            {
+                                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#pay-@item.IncidentId" disabled="@(!payOsConfigured)">Đền bù qua payOS</button>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Chưa có số tiền</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@foreach (var item in Model.Where(i => i.PayOsVerifiedAt is null && i.CompensationAmount.HasValue))
+{
+    <div class="modal fade" id="pay-@item.IncidentId" tabindex="-1" aria-labelledby="pay-title-@item.IncidentId" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="pay-title-@item.IncidentId">Đền bù thiết bị @item.AssetName</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Phòng <strong>@item.RoomCode</strong> · Ghi nhận @SystemTime.ToMachineLocal(item.ReportedAt).ToString("dd/MM/yyyy HH:mm")</p>
+                    <p>Số tiền cần đền bù: <strong class="text-danger">@item.CompensationAmount!.Value.ToString("N0") đ</strong></p>
+                    @if (!string.IsNullOrWhiteSpace(item.CompensationNote)) { <p>Căn cứ định giá: @item.CompensationNote</p> }
+                    <p class="small text-muted mb-0">Bước tiếp theo sẽ hiển thị mã QR do payOS tạo. Chỉ khi payOS xác nhận giao dịch thành công, hệ thống mới ghi nhận đền bù. Điểm đã trừ trong tháng xảy ra sự cố vẫn giữ nguyên.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <form asp-controller="StudentCompensation" asp-action="StartPayment" asp-route-incidentId="@item.IncidentId" method="post">
+                        <button type="submit" class="btn btn-primary">Tạo mã QR payOS</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+}

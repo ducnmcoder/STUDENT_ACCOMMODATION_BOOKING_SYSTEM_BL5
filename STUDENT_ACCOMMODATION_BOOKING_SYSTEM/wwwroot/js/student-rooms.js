@@ -6,24 +6,34 @@
     const results = document.getElementById('available-rooms');
     const panel = document.getElementById('booking-panel');
     const bookForm = document.getElementById('book-room-form');
-    const slotChoice = document.getElementById('slot-choice');
-    const startTime = document.getElementById('book-start-time');
-    const endTime = document.getElementById('book-end-time');
+    const slotGrid = document.getElementById('booking-slots');
     const bookMessage = document.getElementById('booking-message');
-    let selectedSlots = [];
+    let selectedSlot = null;
+    let renderedSlots = [];
     let requestVersion = 0;
 
-    const vietnamToday = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
-    dateInput.value = vietnamToday;
-    dateInput.min = vietnamToday;
+    const localDate = value =>
+        `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+    const systemToday = () => localDate(new Date());
+    dateInput.value = systemToday();
+    dateInput.min = systemToday();
 
-    const timeInVietnam = iso => {
+    const localTime = iso => {
         const value = new Date(iso);
-        return `${String((value.getUTCHours() + 7) % 24).padStart(2, '0')}:${String(value.getUTCMinutes()).padStart(2, '0')}`;
+        return `${String(value.getHours()).padStart(2, '0')}:${String(value.getMinutes()).padStart(2, '0')}`;
     };
-    const slotLabel = slot => `${timeInVietnam(slot.startAt)} – ${timeInVietnam(slot.endAt) === '00:00' ? '24:00' : timeInVietnam(slot.endAt)}`;
+    const slotLabel = slot => `${localTime(slot.startAt)} – ${localTime(slot.endAt)}`;
     const showError = value => { bookMessage.textContent = value; bookMessage.hidden = false; };
-    const clearSelection = () => { panel.hidden = true; selectedSlots = []; bookMessage.hidden = true; };
+    const clearSelection = () => {
+        panel.hidden = true;
+        selectedSlot = null;
+        renderedSlots = [];
+        slotGrid.replaceChildren();
+        bookMessage.hidden = true;
+        document.getElementById('booking-start').value = '';
+        document.getElementById('booking-end').value = '';
+    };
+
     searchForm.addEventListener('input', () => {
         requestVersion++;
         clearSelection();
@@ -43,7 +53,9 @@
     }
 
     async function fetchAvailable(withFilters) {
-        if (!dateInput.value || dateInput.value < vietnamToday)
+        const today = systemToday();
+        dateInput.min = today;
+        if (!dateInput.value || dateInput.value < today)
             throw new Error('Vui lòng chọn ngày đặt chưa qua.');
         const params = new URLSearchParams({ date: dateInput.value });
         if (withFilters) {
@@ -54,7 +66,7 @@
             if (floor !== '') params.set('floor', floor);
             if (capacity !== '') params.set('capacity', capacity);
         }
-        const response = await fetch(`${searchForm.dataset.apiUrl}?${params.toString()}`, {
+        const response = await fetch(`${searchForm.dataset.apiUrl}?${params}`, {
             headers: { Accept: 'application/json' }
         });
         if (!response.headers.get('content-type')?.includes('application/json'))
@@ -64,52 +76,82 @@
         return data;
     }
 
-    function selectSlot() {
-        const slot = selectedSlots[Number(slotChoice.value)];
-        if (!slot) return;
-        startTime.value = timeInVietnam(slot.startAt);
-        endTime.value = timeInVietnam(slot.endAt);
-        bookMessage.hidden = true;
-    }
-    slotChoice.addEventListener('change', selectSlot);
-
     function openPanel(available) {
-        selectedSlots = available.slots;
-        slotChoice.replaceChildren();
-        selectedSlots.forEach((slot, index) => {
-            const option = document.createElement('option');
-            option.value = index;
-            option.textContent = slotLabel(slot);
-            slotChoice.appendChild(option);
-        });
+        clearSelection();
         document.getElementById('booking-room-id').value = available.room.id;
         document.getElementById('selected-room').textContent = available.room.code;
         document.getElementById('selected-date').textContent = dateInput.value.split('-').reverse().join('/');
-        selectSlot();
+        available.slots.forEach((slot, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'booking-slot';
+            button.disabled = !slot.isAvailable;
+            button.setAttribute('aria-pressed', 'false');
+            addText(button, 'strong', `Slot ${index + 1} · ${slotLabel(slot)}`);
+            const ongoing = new Date(slot.startAt) <= new Date() && new Date(slot.endAt) > new Date();
+            const availabilityText = addText(button, 'small', slot.isAvailable ?
+                (ongoing ? 'Đang diễn ra · còn ít nhất 15 phút' : 'Còn trống') :
+                slot.unavailableReason === 'PAST' ? 'Đã qua giờ' :
+                    slot.unavailableReason === 'TOO_LATE' ? 'Còn dưới 15 phút' : 'Đã có lịch');
+            button.addEventListener('click', () => {
+                slotGrid.querySelectorAll('.booking-slot').forEach(item => {
+                    item.classList.remove('selected');
+                    item.setAttribute('aria-pressed', 'false');
+                });
+                selectedSlot = slot;
+                button.classList.add('selected');
+                button.setAttribute('aria-pressed', 'true');
+                bookMessage.hidden = true;
+            });
+            slotGrid.appendChild(button);
+            renderedSlots.push({ slot, button, availabilityText });
+        });
         panel.hidden = false;
+        if (!available.slots.some(slot => slot.isAvailable))
+            showError('Phòng này không còn slot khả dụng trong ngày đã chọn.');
         panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    document.querySelectorAll('[data-room-id]').forEach(button => {
-        button.addEventListener('click', async () => {
-            const version = ++requestVersion;
-            clearSelection();
-            message.textContent = `Đang kiểm tra khung giờ trống của phòng ${button.dataset.roomCode}…`;
-            try {
-                const available = (await fetchAvailable(false))
-                    .find(item => item.room.id === Number(button.dataset.roomId));
-                if (version !== requestVersion) return;
-                if (!available) {
-                    message.textContent = 'Phòng này không còn khung giờ trống trong ngày đã chọn.';
-                    return;
+    setInterval(() => {
+        const now = Date.now();
+        for (const { slot, button, availabilityText } of renderedSlots) {
+            if (!slot.isAvailable || button.disabled) continue;
+            const end = new Date(slot.endAt).getTime();
+            if (end - now < 15 * 60 * 1000) {
+                button.disabled = true;
+                availabilityText.textContent = end <= now ? 'Đã qua giờ' : 'Còn dưới 15 phút';
+                button.classList.remove('selected');
+                button.setAttribute('aria-pressed', 'false');
+                if (selectedSlot === slot) {
+                    selectedSlot = null;
+                    showError('Slot này còn dưới 15 phút. Vui lòng chọn slot khác.');
                 }
-                message.textContent = '';
-                openPanel(available);
-            } catch (error) {
-                if (version !== requestVersion) return;
-                message.textContent = error.message || 'Không thể kiểm tra phòng.';
             }
-        });
+        }
+    }, 1000);
+
+    async function chooseRoom(roomId, roomCode) {
+        const version = ++requestVersion;
+        clearSelection();
+        message.textContent = `Đang kiểm tra các slot của phòng ${roomCode}…`;
+        try {
+            const available = (await fetchAvailable(false))
+                .find(item => item.room.id === Number(roomId));
+            if (version !== requestVersion) return;
+            if (!available) {
+                message.textContent = 'Phòng này hiện không khả dụng.';
+                return;
+            }
+            message.textContent = '';
+            openPanel(available);
+        } catch (error) {
+            if (version !== requestVersion) return;
+            message.textContent = error.message || 'Không thể kiểm tra phòng.';
+        }
+    }
+
+    document.querySelectorAll('#all-rooms [data-room-id]').forEach(button => {
+        button.addEventListener('click', () => chooseRoom(button.dataset.roomId, button.dataset.roomCode));
     });
 
     searchForm.addEventListener('submit', async event => {
@@ -122,7 +164,8 @@
         document.getElementById('room-list-title').textContent = 'Tất cả phòng';
         message.textContent = 'Đang tìm phòng trống…';
         try {
-            const data = await fetchAvailable(true);
+            const data = (await fetchAvailable(true))
+                .filter(item => item.slots.some(slot => slot.isAvailable));
             if (version !== requestVersion) return;
             for (const available of data) {
                 const room = available.room;
@@ -133,17 +176,17 @@
                 addText(top, 'span', 'Còn trống', 'room-status available');
                 addText(card, 'p', `${room.building} · Tầng ${room.floor} · ${room.capacity} người`);
                 addText(card, 'small', `Thiết bị: ${room.assets.length ? room.assets.join(', ') : 'Chưa có'}`);
-                addText(card, 'p', `Khung giờ còn trống: ${available.slots.map(slotLabel).join(', ')}`, 'available-times');
+                addText(card, 'p', `${available.slots.filter(slot => slot.isAvailable).length}/5 slot còn trống`, 'available-times');
                 const button = addText(card, 'button', 'Đặt phòng này →', 'primary-button room-book-button');
                 button.type = 'button';
-                button.addEventListener('click', () => openPanel(available));
+                button.addEventListener('click', () => chooseRoom(room.id, room.code));
                 results.appendChild(card);
             }
             allRooms.hidden = true;
             results.hidden = false;
             document.getElementById('room-list-title').textContent = 'Phòng trống phù hợp';
-            message.textContent = data.length ? `Tìm thấy ${data.length} phòng có khung giờ trống.` :
-                'Không tìm thấy phòng có khung giờ trống trong ngày này.';
+            message.textContent = data.length ? `Tìm thấy ${data.length} phòng có slot còn trống.` :
+                'Không tìm thấy phòng có slot còn trống trong ngày này.';
         } catch (error) {
             if (version !== requestVersion) return;
             message.textContent = error.message || 'Không thể tìm phòng trống.';
@@ -151,18 +194,17 @@
     });
 
     bookForm.addEventListener('submit', event => {
-        const slot = selectedSlots[Number(slotChoice.value)];
-        if (!slot) { event.preventDefault(); showError('Vui lòng chọn khung giờ còn trống.'); return; }
-        const start = new Date(`${dateInput.value}T${startTime.value}:00+07:00`);
-        let end = new Date(`${dateInput.value}T${endTime.value}:00+07:00`);
-        const dayEnd = new Date(`${dateInput.value}T00:00:00+07:00`).getTime() + 86400000;
-        if (endTime.value === '00:00' && new Date(slot.endAt).getTime() === dayEnd)
-            end = new Date(dayEnd);
-        if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) ||
-            start <= new Date() || end <= start ||
-            start.getTime() < new Date(slot.startAt).getTime() || end.getTime() > new Date(slot.endAt).getTime()) {
+        if (!selectedSlot || !selectedSlot.isAvailable) {
             event.preventDefault();
-            showError('Chọn giờ bắt đầu và kết thúc nằm trong khung giờ còn trống.');
+            showError('Vui lòng chọn một slot còn trống.');
+            return;
+        }
+        const start = new Date(selectedSlot.startAt);
+        const end = new Date(selectedSlot.endAt);
+        if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) ||
+            end.getTime() - Date.now() < 15 * 60 * 1000) {
+            event.preventDefault();
+            showError('Slot này còn dưới 15 phút. Vui lòng chọn slot khác.');
             return;
         }
         document.getElementById('booking-start').value = start.toISOString();

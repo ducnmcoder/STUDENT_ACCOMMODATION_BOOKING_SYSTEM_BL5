@@ -1,0 +1,83 @@
+@model STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models.StudentPaymentPage
+@{
+    Layout = "_StudentLayout";
+    ViewData["Title"] = "Thanh toán đền bù qua payOS";
+    ViewData["StudentNav"] = "compensation";
+    var paid = Model.Order.Status == "PAID";
+    var canRetry = Model.Order.Status is "CANCELLED" or "EXPIRED" or "FAILED";
+}
+
+<header class="page-header">
+    <div>
+        <div class="eyebrow dark">ĐỀN BÙ THIỆT HẠI</div>
+        <h1>Thanh toán qua payOS</h1>
+        <p>Sự cố #@Model.Incident.IncidentId · @Model.Incident.AssetName · Phòng @Model.Incident.RoomCode</p>
+    </div>
+</header>
+
+<section class="profile-card">
+    <div class="card-heading">
+        <span class="card-icon">₫</span>
+        <div><h2>@Model.Order.Amount.ToString("N0") đ</h2><p>Mã đơn payOS: @Model.Order.OrderCode</p></div>
+    </div>
+    @if (paid)
+    {
+        <div class="alert alert-success" role="status">
+            payOS đã xác nhận thanh toán thành công lúc @SystemTime.ToMachineLocal(Model.Order.PaidAt ?? Model.Incident.PayOsVerifiedAt ?? DateTime.UtcNow).ToString("dd/MM/yyyy HH:mm").
+            Điểm uy tín tháng hiện tại được tính lại theo cơ chế đền bù; điểm đã trừ trong tháng xảy ra sự cố vẫn giữ nguyên.
+        </div>
+    }
+    else if (canRetry)
+    {
+        <div class="alert alert-warning" role="status">Mã thanh toán này đã hết hiệu lực hoặc bị hủy.</div>
+        <form asp-action="StartPayment" asp-route-incidentId="@Model.Incident.IncidentId" method="post">
+            <button type="submit" class="btn btn-primary">Tạo mã QR mới</button>
+        </form>
+    }
+    else
+    {
+        <p>Quét mã QR dưới đây bằng ứng dụng ngân hàng để thanh toán đúng số tiền. Trang sẽ tự cập nhật khi payOS xác nhận.</p>
+        @if (Model.QrImageDataUrl is not null)
+        {
+            <img src="@Model.QrImageDataUrl" alt="Mã QR payOS cho đơn @Model.Order.OrderCode" width="280" height="280" class="img-fluid border rounded p-2 bg-white" />
+        }
+        else
+        {
+            <div class="alert alert-info">Chưa lấy được mã QR. Bạn có thể mở trang thanh toán payOS nếu đã có đường dẫn, hoặc thử lấy lại mã.</div>
+            @if (Model.Order.Status == "CREATING")
+            {
+                <form asp-action="StartPayment" asp-route-incidentId="@Model.Incident.IncidentId" method="post" class="mb-3">
+                    <button type="submit" class="btn btn-outline-primary">Thử lấy lại mã QR</button>
+                </form>
+            }
+        }
+        @if (Model.Order.CheckoutUrl is not null)
+        {
+            <p class="mt-3"><a class="btn btn-outline-primary" href="@Model.Order.CheckoutUrl" target="_blank" rel="noopener noreferrer">Mở trang thanh toán payOS</a></p>
+        }
+        <p id="payment-status" class="text-muted" role="status" aria-live="polite">Đang chờ payOS xác nhận thanh toán…</p>
+        <small class="text-muted">Không cần bấm nút xác nhận thủ công. Nếu bạn đã chuyển khoản, vui lòng chờ một lúc hoặc tải lại trang.</small>
+    }
+    <div class="mt-3"><a asp-action="Index" class="btn btn-secondary">Về danh sách đền bù</a></div>
+</section>
+
+@section Scripts {
+    @if (!paid && !canRetry)
+    {
+        <script>
+            const statusUrl = '@Url.Action("PaymentStatus", "StudentCompensation", new { incidentId = Model.Incident.IncidentId })';
+            const message = document.getElementById('payment-status');
+            async function checkPayment() {
+                try {
+                    const response = await fetch(statusUrl, { cache: 'no-store', credentials: 'same-origin' });
+                    if (!response.ok) return;
+                    const result = await response.json();
+                    if (result.paid || ['CANCELLED', 'EXPIRED', 'FAILED'].includes(result.status)) {
+                        window.location.reload();
+                    }
+                } catch { message.textContent = 'Chưa kết nối được để kiểm tra thanh toán. Trang sẽ thử lại.'; }
+            }
+            setInterval(checkPayment, 10000);
+        </script>
+    }
+}

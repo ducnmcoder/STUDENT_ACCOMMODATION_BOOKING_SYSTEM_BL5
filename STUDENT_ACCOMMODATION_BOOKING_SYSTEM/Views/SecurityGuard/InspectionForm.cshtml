@@ -111,10 +111,19 @@
                                 <div class="mb-3">
                                     <label class="form-label">Tình trạng thực tế</label>
                                     <select name="Items[@i].ObservedState"
-                                            class="form-select">
+                                            class="form-select observed-state">
                                         <option value="OK">Bình thường (OK)</option>
                                         <option value="DAMAGED">Hư hỏng (DAMAGED)</option>
                                         <option value="MISSING">Thất lạc (MISSING)</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3 fault-source-field" hidden>
+                                    <label class="form-label" for="fault-source-@i">Nguyên nhân sự cố <span class="text-danger">*</span></label>
+                                    <select id="fault-source-@i" name="Items[@i].FaultSource" class="form-select fault-source">
+                                        <option value="">Chọn nguyên nhân</option>
+                                        <option value="STUDENT">Do sinh viên sử dụng</option>
+                                        <option value="SYSTEM">Do hệ thống / thiết bị tự phát sinh</option>
                                     </select>
                                 </div>
 
@@ -158,6 +167,19 @@
     <script src="~/js/guard-dialog.js" asp-append-version="true"></script>
 
     <script>
+        document.querySelectorAll('.observed-state').forEach(select => {
+            const field = select.closest('.border').querySelector('.fault-source-field');
+            const cause = field.querySelector('.fault-source');
+            const update = () => {
+                const hasIncident = select.value === 'DAMAGED' || select.value === 'MISSING';
+                field.hidden = !hasIncident;
+                cause.required = hasIncident;
+                if (!hasIncident) cause.value = '';
+            };
+            select.addEventListener('change', update);
+            update();
+        });
+
         GuardDialog.bindPostForms(
         "#inspection-form",
         "Xác nhận lưu biên bản kiểm tra thiết bị?",

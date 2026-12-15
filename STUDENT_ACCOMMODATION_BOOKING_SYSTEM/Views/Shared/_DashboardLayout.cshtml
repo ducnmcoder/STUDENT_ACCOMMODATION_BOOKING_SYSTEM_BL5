@@ -48,12 +48,12 @@
                        href="/admin/incidents">
                         <span class="nav-icon" aria-hidden="true">⚠️</span> Duyệt sự cố
                     </a>
-                    <a class="nav-entry @(ViewContext.RouteData.Values["action"]?.ToString() == "OccupiedRooms" ? "active" : "")" 
-                       href="/admin/occupied-rooms">
-                        <span class="nav-icon" aria-hidden="true">📡</span> Phòng đang sử dụng
+                    <a class="nav-entry @(ViewContext.RouteData.Values["action"]?.ToString() == "AdminReputation" ? "active" : "")"
+                       asp-controller="Dashboard" asp-action="AdminReputation">
+                        <span class="nav-icon" aria-hidden="true">◷</span> Lịch sử điểm
                     </a>
                 }
-                <a class="nav-entry @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")" 
+                <a class="nav-entry @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" && ViewContext.RouteData.Values["action"]?.ToString() != "AdminReputation" ? "active" : "")"
                    href="@(role switch { "ADMIN" => "/admin", "STUDENT" => "/student", "FACILITIES_STAFF" => "/facilities-staff", "SECURITY_GUARD" => "/security-guard", _ => "/" })">
                     <span class="nav-icon" aria-hidden="true">◫</span> Quản lý thông tin
                 </a>

@@ -1,6 +1,7 @@
 @using System.Security.Claims
 @{
-    var name = User.FindFirstValue(ClaimTypes.Name) ?? "Sinh viên";
+    var name = User.FindFirstValue(ClaimTypes.Name);
+    if (string.IsNullOrWhiteSpace(name)) name = "Sinh viên";
     var current = ViewData["StudentNav"] as string;
 }
 <!DOCTYPE html>
@@ -19,9 +20,11 @@
             <div class="sidebar-section-label">DANH MỤC</div>
             <div class="role-heading">STUDENT DASHBOARD</div>
             <nav aria-label="Danh mục chính">
-                <a class="nav-entry" asp-controller="Dashboard" asp-action="Student"><span class="nav-icon" aria-hidden="true">◫</span> Quản lý thông tin</a>
+                <a class="nav-entry @(current == "profile" ? "active" : "")" asp-controller="Dashboard" asp-action="Student"><span class="nav-icon" aria-hidden="true">◫</span> Quản lý thông tin</a>
                 <a class="nav-entry @(current == "rooms" ? "active" : "")" asp-controller="StudentRooms" asp-action="Index"><span class="nav-icon" aria-hidden="true">▦</span> Danh sách phòng</a>
                 <a class="nav-entry @(current == "bookings" ? "active" : "")" asp-controller="StudentRooms" asp-action="MyBookings"><span class="nav-icon" aria-hidden="true">◷</span> Đặt phòng của tôi</a>
+                <a class="nav-entry @(current == "reputation" ? "active" : "")" asp-controller="Dashboard" asp-action="StudentReputation"><span class="nav-icon" aria-hidden="true">★</span> Điểm uy tín</a>
+                <a class="nav-entry @(current == "compensation" ? "active" : "")" asp-controller="StudentCompensation" asp-action="Index"><span class="nav-icon" aria-hidden="true">▤</span> Đền bù thiệt hại</a>
             </nav>
             <div class="sidebar-bottom">
                 <div class="sidebar-user"><span class="avatar">@name[..1].ToUpperInvariant()</span><span><strong>@name</strong><small>Sinh viên</small></span></div>
