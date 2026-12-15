@@ -146,6 +146,9 @@ public class RoomAsset
     [MaxLength(20)]
     public string AssetStatus { get; set; } = "ACTIVE";
 
+    [Column("deleted_at")]
+    public DateTime? DeletedAt { get; set; }
+
     // Navigation properties
     [ForeignKey(nameof(RoomId))]
     public virtual Room? Room { get; set; }
@@ -270,6 +273,26 @@ public class AssetIncident
     [Column("incident_notes")]
     [MaxLength(300)]
     public string? IncidentNotes { get; set; }
+
+    [Column("fault_source")]
+    [MaxLength(20)]
+    public string FaultSource { get; set; } = "SYSTEM";
+
+    [Column("compensation_amount", TypeName = "decimal(18,2)")]
+    public decimal? CompensationAmount { get; set; }
+
+    [Column("compensation_paid_at")]
+    public DateTime? CompensationPaidAt { get; set; }
+
+    [Column("payos_verified_at")]
+    public DateTime? PayOsVerifiedAt { get; set; }
+
+    [Column("compensation_note")]
+    [MaxLength(300)]
+    public string? CompensationNote { get; set; }
+
+    [Column("facility_handled_at")]
+    public DateTime? FacilityHandledAt { get; set; }
 
     [ForeignKey(nameof(InspectionItemId))]
     public virtual InspectionItem? InspectionItem { get; set; }

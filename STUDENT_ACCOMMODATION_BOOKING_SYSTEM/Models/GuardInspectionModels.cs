@@ -18,6 +18,7 @@ public class GuardInspectionAsset
     public string AssetName { get; set; } = "";
     public string RegisteredCondition { get; set; } = "";
     public string ObservedState { get; set; } = "OK";
+    public string? FaultSource { get; set; }
     public string? ObservationNotes { get; set; }
 }
 

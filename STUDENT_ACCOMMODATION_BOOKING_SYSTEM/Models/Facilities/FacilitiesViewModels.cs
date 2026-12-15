@@ -46,10 +46,12 @@ public class RoomAssetDto
     public string AssetTag { get; set; } = string.Empty;
     public string AssetName { get; set; } = string.Empty;
     public string RegisteredCondition { get; set; } = "GOOD"; // GOOD, WORN, DAMAGED
-    public string AssetStatus { get; set; } = "ACTIVE"; // ACTIVE, MAINTENANCE, RETIRED, MISSING
+    public string AssetStatus { get; set; } = "ACTIVE"; // ACTIVE, MAINTENANCE, RETIRED
+    public long? OpenIncidentId { get; set; }
+    public string DisplayStatus => OpenIncidentId.HasValue ? "INCIDENT" : AssetStatus;
     public string CreatedByStaffName { get; set; } = string.Empty;
     public string? UpdatedByStaffName { get; set; }
-    public int IncidentCount { get; set; }
+    public int OpenIncidentCount { get; set; }
 
     public string ConditionLabel => RegisteredCondition switch
     {
@@ -59,13 +61,13 @@ public class RoomAssetDto
         _ => RegisteredCondition
     };
 
-    public string StatusLabel => AssetStatus switch
+    public string StatusLabel => DisplayStatus switch
     {
         "ACTIVE" => "Đang hoạt động",
         "MAINTENANCE" => "Đang bảo trì",
         "RETIRED" => "Đã thanh lý",
-        "MISSING" => "Thất lạc",
-        _ => AssetStatus
+        "INCIDENT" => "Đang gặp sự cố",
+        _ => DisplayStatus
     };
 }
 
@@ -121,27 +123,6 @@ public class AssetEditInput
     [Required]
     [Display(Name = "Tình trạng")]
     public string RegisteredCondition { get; set; } = "GOOD";
-
-    [Required]
-    [Display(Name = "Trạng thái")]
-    public string AssetStatus { get; set; } = "ACTIVE";
-}
-
-/// <summary>
-/// Input Model khi Cập nhật nhanh tình trạng / trạng thái thiết bị.
-/// </summary>
-public class AssetStatusUpdateInput
-{
-    public long AssetId { get; set; }
-
-    [Required]
-    public string RegisteredCondition { get; set; } = "GOOD";
-
-    [Required]
-    public string AssetStatus { get; set; } = "ACTIVE";
-
-    [StringLength(300, ErrorMessage = "Ghi chú tối đa 300 ký tự.")]
-    public string? Note { get; set; }
 }
 
 /// <summary>
@@ -165,6 +146,12 @@ public class IncidentItemDto
     public string ReviewStatus { get; set; } = "PENDING"; // PENDING, CONFIRMED, REJECTED
     public bool VerifiedMissing { get; set; }
     public string? IncidentNotes { get; set; }
+    public string FaultSource { get; set; } = "SYSTEM";
+    public decimal? CompensationAmount { get; set; }
+    public DateTime? CompensationPaidAt { get; set; }
+    public DateTime? PayOsVerifiedAt { get; set; }
+    public string? CompensationNote { get; set; }
+    public DateTime? FacilityHandledAt { get; set; }
     public string Phase { get; set; } = "OUT"; // IN, OUT
     public string? GuardName { get; set; }
     public string? AdminReviewerName { get; set; }
@@ -205,6 +192,7 @@ public class ProcessIncidentInput
 
     [StringLength(300, ErrorMessage = "Ghi chú tối đa 300 ký tự.")]
     public string? MaintenanceNotes { get; set; }
+
 }
 
 /// <summary>
@@ -226,6 +214,7 @@ public class AssetFilterCriteria
 /// </summary>
 public class IncidentFilterCriteria
 {
+    public long? IncidentId { get; set; }
     public string? Search { get; set; }
     public string? IncidentType { get; set; }
     public string? ReviewStatus { get; set; }
