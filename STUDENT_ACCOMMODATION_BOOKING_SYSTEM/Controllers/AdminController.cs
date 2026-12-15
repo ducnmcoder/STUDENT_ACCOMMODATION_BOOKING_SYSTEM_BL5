@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Data.SqlClient;
 using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Data;
+using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Helpers;
 using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Hubs;
 using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models;
 
@@ -12,9 +13,9 @@ namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Controllers;
 [Authorize(Roles = "ADMIN")]
 public sealed class AdminController(
     RoomRepository rooms,
-    ReputationService reputationService,
     IHubContext<OccupancyHub> occupancyHub,
-    ILogger<AdminController> logger) : Controller
+    ILogger<AdminController> logger,
+    TimeProvider timeProvider) : Controller
 {
     private int AccountId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
@@ -149,29 +150,54 @@ public sealed class AdminController(
     // ==================== THỐNG KÊ SỬ DỤNG ====================
     
     [HttpGet("/admin/statistics")]
-    public async Task<IActionResult> UsageStatistics(string? startDate, string? endDate)
+    public async Task<IActionResult> UsageStatistics(
+        DateOnly? startDate, DateOnly? endDate, string? building, short? floor, int? roomId)
     {
-        DateTime? start = null;
-        DateTime? end = null;
-        
-        if (!string.IsNullOrEmpty(startDate) && DateTime.TryParse(startDate, out var parsedStart))
-            start = parsedStart;
-        if (!string.IsNullOrEmpty(endDate) && DateTime.TryParse(endDate, out var parsedEnd))
-            end = parsedEnd;
-        
-        if (start.HasValue && end.HasValue)
+        var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+        var selectedStart = startDate ?? today;
+        var selectedEnd = endDate ?? selectedStart.AddDays(1);
+        var model = new UsageStatisticsViewModel
         {
-            var statistics = await rooms.GetUsageStatisticsAsync(start, end);
-            var floorStats = await rooms.GetFloorStatisticsAsync(start, end);
-            
-            ViewBag.Statistics = statistics;
-            ViewBag.FloorStatistics = floorStats;
+            StartDate = selectedStart,
+            EndDate = selectedEnd,
+            Building = string.IsNullOrWhiteSpace(building) ? null : building.Trim(),
+            Floor = floor >= 0 ? floor : null,
+            RoomId = roomId > 0 ? roomId : null,
+            RoomOptions = await rooms.GetUsageRoomOptionsAsync()
+        };
+
+        if (selectedEnd <= selectedStart)
+        {
+            model.EndDate = selectedStart.AddDays(1);
+            model.ValidationMessage = "Đến ngày phải sau từ ngày. Hệ thống đã tự chọn ngày kế tiếp.";
         }
-        
-        ViewBag.StartDate = startDate;
-        ViewBag.EndDate = endDate;
-        
-        return View("UsageStatistics");
+
+        var startUtc = SystemTime.LocalDayStartUtc(model.StartDate);
+        var endUtc = SystemTime.LocalDayStartUtc(model.EndDate);
+        model.RoomStatistics = await rooms.GetUsageStatisticsAsync(
+            startUtc, endUtc, model.Building, model.Floor, model.RoomId);
+
+        return View("UsageStatistics", model);
+    }
+
+    [HttpGet("/admin/statistics/details")]
+    public async Task<IActionResult> UsageStatisticsDetails(
+        DateOnly? startDate,
+        DateOnly? endDate,
+        int? roomId)
+    {
+        if (startDate is null || endDate is null || endDate <= startDate)
+            return BadRequest(new { message = "Khoảng ngày thống kê không hợp lệ." });
+
+        if (roomId is null or <= 0)
+            return BadRequest(new { message = "Phòng không hợp lệ." });
+
+        var details = await rooms.GetUsageDetailsAsync(
+            SystemTime.LocalDayStartUtc(startDate.Value),
+            SystemTime.LocalDayStartUtc(endDate.Value),
+            roomId.Value);
+
+        return Ok(details);
     }
 
     // ==================== DUYỆT SỰ CỐ ====================
@@ -195,12 +221,11 @@ public sealed class AdminController(
 
     [HttpPost("/admin/incidents/approve")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ApproveIncident(long incidentId, string? decision, int pointsDeducted = 0, string? adminNotes = null)
+    public async Task<IActionResult> ApproveIncident(long incidentId, string? decision, string? adminNotes = null)
     {
         logger.LogInformation("=== ApproveIncident POST Start ===");
         logger.LogInformation("incidentId: {Id}", incidentId);
         logger.LogInformation("decision: {Decision}", decision ?? "NULL");
-        logger.LogInformation("pointsDeducted: {Points}", pointsDeducted);
         logger.LogInformation("adminNotes: {Notes}", adminNotes ?? "NULL");
         logger.LogInformation("ModelState.IsValid: {IsValid}", ModelState.IsValid);
         
@@ -245,13 +270,12 @@ public sealed class AdminController(
                 return RedirectToAction(nameof(ManageIncidents));
             }
             
-            // Cast dynamic properties for logging
-            long bookingId = (long)incident.BookingId;
-            string assetType = incident.AssetType?.ToString() ?? "unknown";
+            string assetName = incident.AssetType?.ToString() ?? "unknown";
+            string incidentType = incident.Severity?.ToString() ?? "unknown";
             string currentStatus = incident.ReviewStatus?.ToString() ?? "unknown";
             
-            logger.LogInformation("Found incident: BookingId={BookingId}, AssetType={AssetType}, CurrentStatus={Status}", 
-                bookingId, assetType, currentStatus);
+            logger.LogInformation("Found incident: Asset={Asset}, Type={Type}, CurrentStatus={Status}",
+                assetName, incidentType, currentStatus);
             
             if (currentStatus != "PENDING")
             {
@@ -260,40 +284,22 @@ public sealed class AdminController(
                 return RedirectToAction(nameof(ManageIncidents));
             }
             
-            // Cập nhật review_status
-            logger.LogInformation("Calling UpdateIncidentStatusAsync...");
-            await rooms.UpdateIncidentStatusAsync(incidentId, decision, AccountId(), adminNotes, pointsDeducted);
-            logger.LogInformation("✓ Updated incident status to {Decision}", decision);
+            // Cập nhật trạng thái và ghi điểm phạt trong cùng một transaction.
+              // Sự cố do sinh viên gây ra sẽ trừ toàn bộ điểm uy tín còn lại về 0.
+            var deductedPoints = await rooms.ReviewIncidentAndApplyPenaltyAsync(
+                incidentId, decision, AccountId(), adminNotes);
+            logger.LogInformation(
+                "Updated incident {IncidentId} to {Decision}; deducted {Points} reputation points",
+                incidentId, decision, deductedPoints);
             
             // Ghi audit log
             await LogAuditAsync("REVIEW_INCIDENT", 
-                $"Duyệt sự cố #{incidentId}: {decision}");
-            
-            // Nếu CONFIRMED và có điểm trừ → gọi service trừ điểm
-            if (decision == "CONFIRMED" && pointsDeducted > 0 && bookingId > 0)
-            {
-                try
-                {
-                    logger.LogInformation("Deducting {Points} points for booking {BookingId}", pointsDeducted, bookingId);
-                    
-                    await reputationService.DeductPointsForMissingAssetAsync(
-                        (int)bookingId,
-                        assetType,
-                        adminNotes ?? "Admin xác nhận sự cố tài sản");
-                    
-                    TempData["Success"] = $"Đã duyệt sự cố và trừ {pointsDeducted} điểm uy tín sinh viên.";
-                    logger.LogInformation("✓ Points deducted successfully");
-                }
-                catch (Exception ex)
-                {
-                    logger.LogError(ex, "Không thể trừ điểm cho incident {IncidentId}", incidentId);
-                    TempData["Warning"] = "Đã duyệt sự cố nhưng không thể trừ điểm uy tín.";
-                }
-            }
+                $"Duyệt sự cố #{incidentId}: {decision}; điểm trừ: {deductedPoints}");
+
+              if (decision == "CONFIRMED" && (string)incident.FaultSource == "STUDENT")
+                TempData["Success"] = $"Đã duyệt sự cố và trừ {deductedPoints} điểm uy tín còn lại của sinh viên.";
             else
-            {
                 TempData["Success"] = $"Đã {(decision == "CONFIRMED" ? "chấp nhận" : "từ chối")} sự cố #{incidentId}.";
-            }
             
             logger.LogInformation("=== ApproveIncident Success - Redirecting to ManageIncidents ===");
             return RedirectToAction(nameof(ManageIncidents));
@@ -305,23 +311,6 @@ public sealed class AdminController(
             
             return RedirectToAction(nameof(ReviewIncident), new { incidentId });
         }
-    }
-
-    // ==================== PHÒNG ĐANG SỬ DỤNG (SignalR) ====================
-    
-    [HttpGet("/admin/occupied-rooms")]
-    public async Task<IActionResult> OccupiedRooms()
-    {
-        var occupiedRooms = await rooms.GetOccupiedRoomsAsync();
-        return View("OccupiedRooms", occupiedRooms);
-    }
-
-    // API endpoint cho SignalR
-    [HttpGet("/admin/api/occupied-rooms")]
-    public async Task<IActionResult> GetOccupiedRoomsApi()
-    {
-        var occupiedRooms = await rooms.GetOccupiedRoomsAsync();
-        return Json(occupiedRooms);
     }
 
     // ==================== AUDIT LOG ====================
@@ -336,12 +325,17 @@ public sealed class AdminController(
             await connection.OpenAsync();
             
             await using var command = new SqlCommand("""
-                INSERT INTO dbo.AUDIT_LOG (performed_by_account_id, action_type, target_entity, target_key, before_summary, after_summary)
-                VALUES (@accountId, @actionType, 'ADMIN_ACTION', '', NULL, @actionDescription)
+                INSERT INTO dbo.AUDIT_LOG
+                    (performed_by_account_id, action_type, target_entity, target_key,
+                     occurred_at, before_summary, after_summary)
+                VALUES
+                    (@accountId, @actionType, 'ADMIN_ACTION', '',
+                     @now, NULL, @actionDescription)
                 """, connection);
             
             command.Parameters.AddWithValue("@accountId", AccountId());
             command.Parameters.AddWithValue("@actionType", actionType);
+            command.Parameters.AddWithValue("@now", timeProvider.GetUtcNow().UtcDateTime);
             command.Parameters.AddWithValue("@actionDescription", actionDescription);
             
             await command.ExecuteNonQueryAsync();

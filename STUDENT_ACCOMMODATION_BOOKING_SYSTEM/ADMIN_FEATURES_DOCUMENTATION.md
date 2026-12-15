@@ -74,7 +74,7 @@ account_id (PK), admin_scope
 ### Routes:
 - `GET /admin/incidents` - Danh sách sự cố chờ duyệt (review_status = PENDING)
 - `GET /admin/incidents/{incidentId}` - Chi tiết sự cố
-- `POST /admin/incidents/review` - Duyệt sự cố (approve/reject)
+- `POST /admin/incidents/approve` - Duyệt sự cố (approve/reject)
 
 ### Features:
 - **Review workflow**:
@@ -83,9 +83,10 @@ account_id (PK), admin_scope
   3. Nhập ghi chú (tối đa 300 ký tự)
   4. Lưu → update ASSET_INCIDENT
 - **Trừ điểm tự động**:
-  - Chỉ sự cố **MISSING** (thất lạc) được admin xác nhận mới gọi `ReputationService.DeductPointsForMissingAssetAsync()`
-  - Trừ **10 điểm uy tín** cho sinh viên
+  - Chỉ sự cố **MISSING** (thất lạc) được admin xác nhận mới trừ điểm
+  - Trừ toàn bộ điểm uy tín hiện còn của sinh viên để đưa điểm về **0**
   - Ghi vào bảng REPUTATION_EVENT với event_type = 'MISSING_ASSET'
+  - Cập nhật sự cố và ghi điểm phạt trong cùng một transaction
 - **Audit log**: Ghi lại mọi quyết định duyệt
 
 ### Database:
@@ -95,8 +96,9 @@ incident_id, inspection_item_id, incident_type, reported_at, review_status,
 verified_missing, reviewed_by_admin_id, reviewed_at, incident_notes
 -- reviewed_by_admin_id = account_id của admin (không phải admin_id riêng)
 
--- REPUTATION_EVENT (người 5 quản lý, nhưng admin gọi service trừ điểm)
-event_id, student_id, event_type, point_change, event_date, event_description
+-- REPUTATION_EVENT
+event_id, weekly_reputation_id, incident_id, policy_id, recorded_by_account_id,
+event_type, score_delta, occurred_at, reason_code, event_notes
 
 -- AUDIT_LOG (cấu trúc thực tế):
 audit_id, performed_by_account_id, action_type, target_entity, target_key,
@@ -105,13 +107,8 @@ occurred_at, before_summary, after_summary
 
 ### Logic:
 ```csharp
-if (input.VerifiedMissing && incident.IncidentType == "MISSING")
-{
-    await reputationService.DeductPointsForMissingAssetAsync(
-        incident.BookingId!.Value,
-        incident.AssetName ?? "tài sản",
-        "Admin xác nhận thất lạc tài sản");
-}
+var deductedPoints = await rooms.ReviewIncidentAndApplyPenaltyAsync(
+    incidentId, decision, adminAccountId, adminNotes);
 ```
 
 ---
@@ -279,8 +276,8 @@ const connection = new signalR.HubConnectionBuilder()
 ## Integration với Người khác
 
 ### Với Người 5 (Điểm uy tín):
-- Admin gọi `ReputationService.DeductPointsForMissingAssetAsync()`
-- Service này ghi vào bảng REPUTATION_EVENT
+- Admin gọi `RoomRepository.ReviewIncidentAndApplyPenaltyAsync()`
+- Repository ghi sự kiện MISSING_ASSET với `score_delta` bằng số âm của toàn bộ điểm còn lại
 - Người 5 sẽ đọc bảng này để tính tổng điểm, hiển thị lịch sử
 
 ### Với Người 1, 2, 3:
