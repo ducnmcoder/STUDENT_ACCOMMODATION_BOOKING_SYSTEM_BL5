@@ -4,7 +4,7 @@ namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models;
 
 public sealed record RoomItem(int Id, string Code, string Building, short Floor, short Capacity,
     string Status, IReadOnlyList<string> Assets);
-public sealed record AvailableSlot(DateTime StartAt, DateTime EndAt);
+public sealed record AvailableSlot(DateTime StartAt, DateTime EndAt, bool IsAvailable, string? UnavailableReason);
 public sealed record AvailableRoom(RoomItem Room, IReadOnlyList<AvailableSlot> Slots);
 
 public sealed record BookingItem(long Id, string RoomCode, string Building, short Floor,

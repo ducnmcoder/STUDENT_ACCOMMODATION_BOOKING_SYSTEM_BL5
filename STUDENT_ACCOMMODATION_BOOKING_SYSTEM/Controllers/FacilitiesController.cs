@@ -21,11 +21,14 @@ namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Controllers;
 public class FacilitiesController : Controller
 {
     private readonly IFacilitiesAssetRepository _repo;
+    private readonly FacilityCompensationQuoteRepository _quotes;
     private readonly ILogger<FacilitiesController> _logger;
 
-    public FacilitiesController(IFacilitiesAssetRepository repo, ILogger<FacilitiesController> logger)
+    public FacilitiesController(IFacilitiesAssetRepository repo, FacilityCompensationQuoteRepository quotes,
+        ILogger<FacilitiesController> logger)
     {
         _repo = repo;
+        _quotes = quotes;
         _logger = logger;
     }
 
@@ -278,12 +281,37 @@ public class FacilitiesController : Controller
                 TempData["Error"] = "Không tìm thấy thiết bị liên quan đến sự cố.";
             }
         }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Lỗi khi xử lý sự cố thiết bị ID {IncidentId}", input.IncidentId);
             TempData["Error"] = "Có lỗi xảy ra trong quá trình ghi nhận xử lý sự cố.";
         }
 
+        return RedirectToAction(nameof(Index), new { tab = "incidents" });
+    }
+
+    [HttpPost("quote-compensation")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> QuoteCompensation(long incidentId, long amount, string? note)
+    {
+        try
+        {
+            await _quotes.QuoteAsync(incidentId, GetCurrentAccountId(), amount, note);
+            TempData["Success"] = "Đã lưu báo giá đền bù bằng VND. Sinh viên có thể tạo mã QR payOS.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Không thể định giá sự cố {IncidentId}", incidentId);
+            TempData["Error"] = "Không thể lưu báo giá. Vui lòng thử lại.";
+        }
         return RedirectToAction(nameof(Index), new { tab = "incidents" });
     }
 

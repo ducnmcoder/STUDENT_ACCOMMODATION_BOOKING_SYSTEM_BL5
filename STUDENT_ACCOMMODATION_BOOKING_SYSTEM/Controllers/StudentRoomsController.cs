@@ -2,13 +2,17 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
+using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Helpers;
 using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models;
 using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Services;
 
 namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Controllers;
 
 [Authorize(Roles = "STUDENT")]
-public sealed class StudentRoomsController(StudentBookingService bookings, ILogger<StudentRoomsController> logger) : Controller
+public sealed class StudentRoomsController(
+    StudentBookingService bookings,
+    ILogger<StudentRoomsController> logger,
+    TimeProvider timeProvider) : Controller
 {
     [HttpGet("student/rooms")]
     public async Task<IActionResult> Index()
@@ -28,13 +32,15 @@ public sealed class StudentRoomsController(StudentBookingService bookings, ILogg
     [HttpPost("student/bookings")]
     public async Task<IActionResult> Book(BookRoomInput input)
     {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
         if (!ModelState.IsValid || input.StartAt is null || input.EndAt is null ||
-            input.StartAt.Value.UtcDateTime <= DateTime.UtcNow ||
             input.EndAt.Value.UtcDateTime <= input.StartAt.Value.UtcDateTime ||
-            input.StartAt.Value.UtcDateTime.AddHours(7).Date !=
-                input.EndAt.Value.UtcDateTime.AddSeconds(-1).AddHours(7).Date)
+            !BookingSlots.HasEnoughTime(input.EndAt.Value.UtcDateTime, now) ||
+            !BookingSlots.IsExactSlot(input.StartAt.Value, input.EndAt.Value) ||
+            input.StartAt.Value.LocalDateTime.Date !=
+                input.EndAt.Value.AddSeconds(-1).LocalDateTime.Date)
         {
-            TempData["Error"] = "Vui lòng chọn thời gian trong tương lai và trong cùng một ngày đặt.";
+            TempData["Error"] = "Vui lòng chọn slot chưa có lịch và còn ít nhất 15 phút trước giờ kết thúc.";
             return RedirectToAction(nameof(Index));
         }
         try
@@ -43,7 +49,7 @@ public sealed class StudentRoomsController(StudentBookingService bookings, ILogg
             TempData["Success"] = $"Đã đặt phòng thành công. Mã đặt phòng: {bookingId}.";
             return RedirectToAction(nameof(MyBookings));
         }
-        catch (SqlException exception) when (exception.Number is >= 51003 and <= 51008 or 51019 or 51020 or 51021)
+        catch (SqlException exception) when (exception.Number is >= 51003 and <= 51008 or 51019 or 51020 or 51021 or 51022)
         {
             TempData["Error"] = exception.Number switch
             {
@@ -55,6 +61,7 @@ public sealed class StudentRoomsController(StudentBookingService bookings, ILogg
                 51019 => "Chỉ có thể đặt phòng trong tương lai.",
                 51020 => "Lịch đặt phải nằm trong một ngày theo giờ Việt Nam.",
                 51021 => "Bạn đã dùng hết lượt đặt phòng trong tuần này.",
+                51022 => "Slot này còn dưới 15 phút nên không thể đặt.",
                 _ => "Khoảng thời gian đặt phòng không hợp lệ."
             };
         }
@@ -62,6 +69,10 @@ public sealed class StudentRoomsController(StudentBookingService bookings, ILogg
         {
             logger.LogError(exception, "Không thể đặt phòng cho sinh viên {StudentId}", StudentId());
             TempData["Error"] = "Không thể đặt phòng lúc này. Vui lòng thử lại.";
+        }
+        catch (InvalidOperationException exception)
+        {
+            TempData["Error"] = exception.Message;
         }
         return RedirectToAction(nameof(Index));
     }
@@ -97,13 +108,15 @@ public sealed class StudentRoomsController(StudentBookingService bookings, ILogg
 [ApiController]
 [Authorize(Roles = "STUDENT")]
 [Route("api/student/rooms")]
-public sealed class StudentRoomsApiController(StudentBookingService bookings) : ControllerBase
+public sealed class StudentRoomsApiController(
+    StudentBookingService bookings,
+    TimeProvider timeProvider) : ControllerBase
 {
     [HttpGet("available")]
     public async Task<IActionResult> Available([FromQuery] AvailabilityQuery query)
     {
         if (query.Date is null || query.Date == DateOnly.MaxValue ||
-            query.Date < DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) ||
+            query.Date < DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime) ||
             query.Floor < 0 || query.Capacity < 1 || query.Building?.Length > 100)
             return BadRequest(new { message = "Chọn ngày đặt chưa qua, tầng và sức chứa phù hợp." });
 

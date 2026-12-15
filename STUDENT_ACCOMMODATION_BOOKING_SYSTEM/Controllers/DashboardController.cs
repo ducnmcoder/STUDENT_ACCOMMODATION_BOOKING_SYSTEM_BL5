@@ -4,11 +4,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Data;
 using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models;
+using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Services;
 
 namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Controllers;
 
 [Authorize]
-public sealed class DashboardController(AccountRepository accounts, ReputationRepository reputation, ILogger<DashboardController> logger) : Controller
+public sealed class DashboardController(AccountRepository accounts, ReputationRepository reputation,
+    StudentBookingService bookings, StudentCompensationRepository compensation,
+    ILogger<DashboardController> logger) : Controller
 {
     [HttpGet("student")]
     [Authorize(Roles = "STUDENT")]
@@ -28,7 +31,14 @@ public sealed class DashboardController(AccountRepository accounts, ReputationRe
 
     [HttpGet("student/reputation")]
     [Authorize(Roles = "STUDENT")]
-    public async Task<IActionResult> StudentReputation() => View("StudentReputation", await reputation.GetStudentHistoryAsync(AccountId()));
+    public async Task<IActionResult> StudentReputation()
+    {
+        var studentId = AccountId();
+        var model = await reputation.GetStudentHistoryAsync(studentId);
+        model.CurrentMonthlyScore = (await bookings.GetEligibilityAsync(studentId)).Score;
+        model.HasUnpaidCompensation = await compensation.HasUnpaidAsync(studentId);
+        return View("StudentReputation", model);
+    }
 
     [HttpGet("admin/reputation")]
     [Authorize(Roles = "ADMIN")]

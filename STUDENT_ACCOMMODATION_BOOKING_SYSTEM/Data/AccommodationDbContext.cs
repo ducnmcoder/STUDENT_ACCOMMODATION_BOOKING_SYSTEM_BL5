@@ -138,6 +138,8 @@ public class AccommodationDbContext : DbContext
 
             entity.Property(e => e.IncidentType).IsUnicode(false);
             entity.Property(e => e.ReviewStatus).IsUnicode(false);
+            entity.Property(e => e.FaultSource).IsUnicode(false);
+            entity.Property(e => e.CompensationPaidAt).IsConcurrencyToken();
 
             entity.HasOne(e => e.InspectionItem)
                 .WithOne(i => i.Incident)
