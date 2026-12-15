@@ -55,10 +55,50 @@ public sealed class RoomUsageStatistics
 
 public sealed class UsageStatisticsViewModel
 {
-    public List<RoomUsageStatistics> Statistics { get; set; } = [];
-    public DateTime? StartDate { get; set; }
-    public DateTime? EndDate { get; set; }
-    public string? BuildingFilter { get; set; }
+    public DateOnly StartDate { get; set; }
+    public DateOnly EndDate { get; set; }
+    public string? Building { get; set; }
+    public short? Floor { get; set; }
+    public int? RoomId { get; set; }
+    public List<UsageRoomOption> RoomOptions { get; set; } = [];
+    public List<RoomUsageSummary> RoomStatistics { get; set; } = [];
+    public string? ValidationMessage { get; set; }
+}
+
+public sealed record UsageRoomOption(int RoomId, string RoomCode, string Building, short Floor);
+
+public sealed class RoomUsageSummary
+{
+    public int RoomId { get; set; }
+    public string RoomNumber { get; set; } = "";
+    public string Building { get; set; } = "";
+    public short Floor { get; set; }
+    public int BookingCount { get; set; }
+    public decimal TotalHours { get; set; }
+}
+
+public sealed class BookingUsageDetail
+{
+    public long BookingId { get; set; }
+    public int StudentId { get; set; }
+    public string StudentCode { get; set; } = "";
+    public string StudentName { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string? Cohort { get; set; }
+    public string EnrollmentStatus { get; set; } = "";
+    public int RoomId { get; set; }
+    public string RoomCode { get; set; } = "";
+    public string Building { get; set; } = "";
+    public short Floor { get; set; }
+    public DateTime StartAt { get; set; }
+    public DateTime EndAt { get; set; }
+    public DateTime? ActualCheckInAt { get; set; }
+    public DateTime? ActualCheckOutAt { get; set; }
+    public string UsageStatus { get; set; } = "NOT_USED";
+    public string BookingStatus { get; set; } = "";
+    public string? Purpose { get; set; }
+    public int? ReputationScore { get; set; }
+    public bool? BookingBlocked { get; set; }
 }
 
 public sealed class AssetIncidentViewModel

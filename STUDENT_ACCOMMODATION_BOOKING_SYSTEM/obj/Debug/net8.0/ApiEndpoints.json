@@ -56,6 +56,16 @@
     "ReturnTypes": []
   },
   {
+    "ContainingType": "STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Controllers.PayOsWebhookController",
+    "Method": "Receive",
+    "RelativePath": "api/payos/webhook",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
     "ContainingType": "STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Controllers.StudentRoomsApiController",
     "Method": "Available",
     "RelativePath": "api/student/rooms/available",
