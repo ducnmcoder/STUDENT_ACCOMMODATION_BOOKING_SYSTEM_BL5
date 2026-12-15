@@ -47,6 +47,7 @@ public class FacilitiesController : Controller
         string? status = null,
         string? incidentType = null,
         string? reviewStatus = null,
+        long? incidentId = null,
         int page = 1)
     {
         var staffId = GetCurrentAccountId();
@@ -79,6 +80,7 @@ public class FacilitiesController : Controller
         // Thiết lập bộ lọc sự cố
         model.IncidentFilter = new IncidentFilterCriteria
         {
+            IncidentId = incidentId,
             Search = search,
             IncidentType = incidentType,
             ReviewStatus = reviewStatus,
@@ -179,34 +181,32 @@ public class FacilitiesController : Controller
     }
 
     /// <summary>
-    /// Cập nhật nhanh tình trạng kỹ thuật và trạng thái hoạt động (bảo trì, phục hồi).
+    /// Đổi trạng thái trực tiếp từ bảng quản lý thiết bị.
     /// </summary>
-    [HttpPost("update-status")]
+    [HttpPost("change-asset-status")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateAssetStatus(AssetStatusUpdateInput input)
+    public async Task<IActionResult> ChangeAssetStatus(long assetId, string status)
     {
-        if (!ModelState.IsValid)
-        {
-            TempData["Error"] = "Thông tin trạng thái không hợp lệ.";
-            return RedirectToAction(nameof(Index), new { tab = "assets" });
-        }
-
         try
         {
             var staffId = GetCurrentAccountId();
-            var success = await _repo.UpdateAssetStatusAsync(input, staffId);
+            var success = await _repo.ChangeAssetStatusAsync(assetId, status, staffId);
             if (success)
             {
-                TempData["Success"] = "Đã cập nhật tình trạng và trạng thái thiết bị thành công.";
+                TempData["Success"] = "Đã cập nhật trạng thái thiết bị.";
             }
             else
             {
                 TempData["Error"] = "Không tìm thấy thiết bị để cập nhật.";
             }
         }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Lỗi khi cập nhật trạng thái thiết bị ID {AssetId}", input.AssetId);
+            _logger.LogError(ex, "Lỗi khi cập nhật trạng thái thiết bị ID {AssetId}", assetId);
             TempData["Error"] = "Có lỗi xảy ra khi cập nhật trạng thái thiết bị.";
         }
 
@@ -214,8 +214,7 @@ public class FacilitiesController : Controller
     }
 
     /// <summary>
-    /// Thanh lý hoặc xóa thiết bị.
-    /// Nếu có lịch sử kiểm tra phòng, tự động chuyển trạng thái sang RETIRED để đảm bảo toàn vẹn dữ liệu.
+    /// Xóa thiết bị khỏi danh sách; giữ lịch sử kiểm tra nếu đã phát sinh.
     /// </summary>
     [HttpPost("retire-or-delete")]
     [ValidateAntiForgeryToken]
@@ -227,12 +226,16 @@ public class FacilitiesController : Controller
             var success = await _repo.RetireOrDeleteAssetAsync(assetId, staffId);
             if (success)
             {
-                TempData["Success"] = "Thao tác thanh lý / xóa thiết bị thành công.";
+                TempData["Success"] = "Đã xóa thiết bị khỏi danh sách quản lý.";
             }
             else
             {
                 TempData["Error"] = "Không tìm thấy thiết bị.";
             }
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Error"] = ex.Message;
         }
         catch (Exception ex)
         {
@@ -265,7 +268,7 @@ public class FacilitiesController : Controller
         if (!ModelState.IsValid)
         {
             TempData["Error"] = "Vui lòng chọn hình thức xử lý hợp lệ.";
-            return RedirectToAction(nameof(Index), new { tab = "incidents" });
+            return RedirectToAction(nameof(Index), new { tab = "incidents", incidentId = input.IncidentId });
         }
 
         try
@@ -291,7 +294,7 @@ public class FacilitiesController : Controller
             TempData["Error"] = "Có lỗi xảy ra trong quá trình ghi nhận xử lý sự cố.";
         }
 
-        return RedirectToAction(nameof(Index), new { tab = "incidents" });
+        return RedirectToAction(nameof(Index), new { tab = "incidents", incidentId = input.IncidentId });
     }
 
     [HttpPost("quote-compensation")]
@@ -312,7 +315,7 @@ public class FacilitiesController : Controller
             _logger.LogError(ex, "Không thể định giá sự cố {IncidentId}", incidentId);
             TempData["Error"] = "Không thể lưu báo giá. Vui lòng thử lại.";
         }
-        return RedirectToAction(nameof(Index), new { tab = "incidents" });
+        return RedirectToAction(nameof(Index), new { tab = "incidents", incidentId });
     }
 
     /// <summary>

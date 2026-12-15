@@ -29,6 +29,7 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
             e.Property(x => x.RoomId).HasColumnName("room_id");
             e.Property(x => x.Name).HasColumnName("asset_name");
             e.Property(x => x.Status).HasColumnName("asset_status");
+            e.Property(x => x.DeletedAt).HasColumnName("deleted_at");
         });
         model.Entity<StudentBookingRecord>(e => {
             e.ToTable("BOOKING", "dbo"); e.HasKey(x => x.Id);
@@ -88,6 +89,7 @@ public sealed class StudentRoomAssetRecord
     public int RoomId { get; set; }
     public string Name { get; set; } = "";
     public string Status { get; set; } = "";
+    public DateTime? DeletedAt { get; set; }
 }
 
 public sealed class StudentBookingRecord

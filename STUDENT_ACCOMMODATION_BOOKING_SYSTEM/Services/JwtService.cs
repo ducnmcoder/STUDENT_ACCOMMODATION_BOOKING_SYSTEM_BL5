@@ -5,7 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Services;
 
-public class JwtService(IConfiguration configuration)
+public class JwtService(IConfiguration configuration, TimeProvider timeProvider)
 {
     private readonly string _secretKey = configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("JWT SecretKey is not configured");
     private readonly string _issuer = configuration["Jwt:Issuer"] ?? "STUDENT_ACCOMMODATION_BOOKING_SYSTEM";
@@ -30,7 +30,7 @@ public class JwtService(IConfiguration configuration)
             issuer: _issuer,
             audience: _audience,
             claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(_expirationMinutes),
+            expires: timeProvider.GetUtcNow().UtcDateTime.AddMinutes(_expirationMinutes),
             signingCredentials: credentials
         );
 

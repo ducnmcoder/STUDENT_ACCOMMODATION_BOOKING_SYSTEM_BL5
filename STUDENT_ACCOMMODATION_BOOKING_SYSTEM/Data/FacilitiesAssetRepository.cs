@@ -15,10 +15,12 @@ namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Data;
 public class FacilitiesAssetRepository : IFacilitiesAssetRepository
 {
     private readonly AccommodationDbContext _db;
+    private readonly TimeProvider _timeProvider;
 
-    public FacilitiesAssetRepository(AccommodationDbContext db)
+    public FacilitiesAssetRepository(AccommodationDbContext db, TimeProvider timeProvider)
     {
         _db = db;
+        _timeProvider = timeProvider;
     }
 
     #region 1. THỐNG KÊ TỔNG QUAN
@@ -30,16 +32,22 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
         var stats = new FacilitiesOverviewStats();
 
         // Thống kê thiết bị
-        stats.TotalAssets = await _db.RoomAssets.CountAsync();
-        stats.ActiveAssets = await _db.RoomAssets.CountAsync(a => a.AssetStatus == "ACTIVE");
-        stats.MaintenanceAssets = await _db.RoomAssets.CountAsync(a => a.AssetStatus == "MAINTENANCE");
-        stats.RetiredAssets = await _db.RoomAssets.CountAsync(a => a.AssetStatus == "RETIRED");
-        stats.MissingAssets = await _db.RoomAssets.CountAsync(a => a.AssetStatus == "MISSING");
-        stats.DamagedAssets = await _db.RoomAssets.CountAsync(a => a.RegisteredCondition == "DAMAGED");
+        var visibleAssets = _db.RoomAssets.Where(a => a.DeletedAt == null);
+        stats.TotalAssets = await visibleAssets.CountAsync();
+        stats.ActiveAssets = await visibleAssets.CountAsync(a => a.AssetStatus == "ACTIVE" &&
+            !a.InspectionItems.Any(ii => ii.Incident != null && ii.Incident.ReviewStatus == "CONFIRMED" && ii.Incident.FacilityHandledAt == null));
+        stats.MaintenanceAssets = await visibleAssets.CountAsync(a => a.AssetStatus == "MAINTENANCE" &&
+            !a.InspectionItems.Any(ii => ii.Incident != null && ii.Incident.ReviewStatus == "CONFIRMED" && ii.Incident.FacilityHandledAt == null));
+        stats.RetiredAssets = await visibleAssets.CountAsync(a => a.AssetStatus == "RETIRED" &&
+            !a.InspectionItems.Any(ii => ii.Incident != null && ii.Incident.ReviewStatus == "CONFIRMED" && ii.Incident.FacilityHandledAt == null));
+        stats.MissingAssets = await visibleAssets.CountAsync(a => a.AssetStatus == "MISSING");
+        stats.DamagedAssets = await visibleAssets.CountAsync(a => a.RegisteredCondition == "DAMAGED");
 
         // Thống kê sự cố
         stats.TotalIncidents = await _db.AssetIncidents.CountAsync();
-        stats.PendingIncidents = await _db.AssetIncidents.CountAsync(i => i.ReviewStatus == "PENDING");
+        stats.PendingIncidents = await _db.AssetIncidents.CountAsync(i => i.ReviewStatus == "CONFIRMED" &&
+            i.FacilityHandledAt == null && i.InspectionItem != null && i.InspectionItem.Asset != null &&
+            i.InspectionItem.Asset.DeletedAt == null);
 
         return stats;
     }
@@ -53,6 +61,7 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
     {
         var query = _db.RoomAssets
             .AsNoTracking()
+            .Where(a => a.DeletedAt == null)
             .Include(a => a.Room)
             .Include(a => a.CreatedByStaff)
             .ThenInclude(s => s != null ? s.Account : null)
@@ -85,10 +94,16 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
             query = query.Where(a => a.RegisteredCondition == filter.Condition);
         }
 
-        // 5. Lọc theo trạng thái hoạt động (ACTIVE, MAINTENANCE, RETIRED, MISSING)
+        // Lọc theo trạng thái hiển thị, ưu tiên sự cố đã duyệt chưa được xử lý.
         if (!string.IsNullOrWhiteSpace(filter.Status))
         {
-            query = query.Where(a => a.AssetStatus == filter.Status);
+            if (filter.Status == "INCIDENT")
+                query = query.Where(a => a.InspectionItems.Any(ii => ii.Incident != null &&
+                    ii.Incident.ReviewStatus == "CONFIRMED" && ii.Incident.FacilityHandledAt == null));
+            else
+                query = query.Where(a => a.AssetStatus == filter.Status &&
+                    !a.InspectionItems.Any(ii => ii.Incident != null &&
+                        ii.Incident.ReviewStatus == "CONFIRMED" && ii.Incident.FacilityHandledAt == null));
         }
 
         var totalItems = await query.CountAsync();
@@ -110,13 +125,19 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
                 AssetName = a.AssetName,
                 RegisteredCondition = a.RegisteredCondition,
                 AssetStatus = a.AssetStatus,
+                OpenIncidentId = a.InspectionItems
+                    .Where(ii => ii.Incident != null && ii.Incident.ReviewStatus == "CONFIRMED" && ii.Incident.FacilityHandledAt == null)
+                    .OrderByDescending(ii => ii.Incident!.ReportedAt)
+                    .Select(ii => (long?)ii.Incident!.IncidentId)
+                    .FirstOrDefault(),
                 CreatedByStaffName = a.CreatedByStaff != null && a.CreatedByStaff.Account != null 
                     ? a.CreatedByStaff.Account.FullName 
                     : "Hệ thống",
                 UpdatedByStaffName = a.UpdatedByStaff != null && a.UpdatedByStaff.Account != null 
                     ? a.UpdatedByStaff.Account.FullName 
                     : null,
-                IncidentCount = a.InspectionItems.Count(i => i.Incident != null)
+                OpenIncidentCount = a.InspectionItems.Count(i => i.Incident != null &&
+                    i.Incident.ReviewStatus == "CONFIRMED" && i.Incident.FacilityHandledAt == null)
             })
             .ToListAsync();
 
@@ -143,7 +164,7 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
     {
         return await _db.RoomAssets
             .Include(a => a.Room)
-            .FirstOrDefaultAsync(a => a.AssetId == assetId);
+            .FirstOrDefaultAsync(a => a.AssetId == assetId && a.DeletedAt == null);
     }
 
     /// <summary>
@@ -165,6 +186,9 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
     /// </summary>
     public async Task<long> CreateAssetAsync(AssetCreateInput input, int staffAccountId)
     {
+        if (input.AssetStatus is not ("ACTIVE" or "MAINTENANCE") ||
+            input.RegisteredCondition is not ("GOOD" or "WORN" or "DAMAGED"))
+            throw new InvalidOperationException("Trạng thái hoặc tình trạng thiết bị không hợp lệ.");
         // 1. Kiểm tra mã tem trùng lặp
         if (await IsAssetTagExistsAsync(input.AssetTag))
         {
@@ -206,7 +230,11 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
     public async Task<bool> UpdateAssetAsync(AssetEditInput input, int staffAccountId)
     {
         var asset = await _db.RoomAssets.FindAsync(input.AssetId);
-        if (asset == null) return false;
+        if (asset == null || asset.DeletedAt != null) return false;
+        if (asset.AssetStatus == "RETIRED" || await HasBlockingIncidentAsync(asset.AssetId))
+            throw new InvalidOperationException("Không thể sửa thiết bị đã thanh lý hoặc đang gặp sự cố.");
+        if (input.RegisteredCondition is not ("GOOD" or "WORN" or "DAMAGED"))
+            throw new InvalidOperationException("Tình trạng thiết bị không hợp lệ.");
 
         // Kiểm tra nếu mã tem bị đổi và trùng với thiết bị khác
         if (!asset.AssetTag.Equals(input.AssetTag, StringComparison.OrdinalIgnoreCase))
@@ -224,7 +252,6 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
         asset.AssetTag = input.AssetTag.Trim();
         asset.AssetName = input.AssetName.Trim();
         asset.RegisteredCondition = input.RegisteredCondition;
-        asset.AssetStatus = input.AssetStatus;
         asset.UpdatedByStaffId = staffAccountId;
 
         await _db.SaveChangesAsync();
@@ -237,33 +264,33 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
     }
 
     /// <summary>
-    /// Cập nhật nhanh tình trạng và trạng thái hoạt động (bảo trì, sửa chữa, phục hồi).
+    /// Đổi trạng thái trực tiếp từ cột trạng thái của bảng quản lý thiết bị.
     /// </summary>
-    public async Task<bool> UpdateAssetStatusAsync(AssetStatusUpdateInput input, int staffAccountId)
+    public async Task<bool> ChangeAssetStatusAsync(long assetId, string status, int staffAccountId)
     {
-        var asset = await _db.RoomAssets.FindAsync(input.AssetId);
-        if (asset == null) return false;
+        if (status is not ("ACTIVE" or "MAINTENANCE" or "RETIRED"))
+            throw new InvalidOperationException("Trạng thái thiết bị không hợp lệ.");
+        var asset = await _db.RoomAssets.FindAsync(assetId);
+        if (asset == null || asset.DeletedAt != null) return false;
+        if (await HasBlockingIncidentAsync(assetId))
+            throw new InvalidOperationException("Thiết bị đang gặp sự cố. Hãy xử lý sự cố trước khi đổi trạng thái.");
+        if (asset.AssetStatus == status) return true;
 
-        var beforeSummary = $"Tình trạng: {asset.RegisteredCondition}, Trạng thái: {asset.AssetStatus}";
+        var beforeSummary = $"Trạng thái: {asset.AssetStatus}";
 
-        asset.RegisteredCondition = input.RegisteredCondition;
-        asset.AssetStatus = input.AssetStatus;
+        asset.AssetStatus = status;
         asset.UpdatedByStaffId = staffAccountId;
 
         await _db.SaveChangesAsync();
 
-        var afterSummary = $"Tình trạng: {asset.RegisteredCondition}, Trạng thái: {asset.AssetStatus}" +
-                           (!string.IsNullOrWhiteSpace(input.Note) ? $" (Ghi chú: {input.Note})" : "");
+        var afterSummary = $"Trạng thái: {asset.AssetStatus}";
 
         await LogAuditAsync(staffAccountId, "UPDATE_STATUS", asset.AssetId.ToString(), beforeSummary, afterSummary);
         return true;
     }
 
     /// <summary>
-    /// Thanh lý hoặc xóa thiết bị:
-    /// Nếu thiết bị đã có trong biên bản kiểm tra (INSPECTION_ITEM), không thể xóa cứng (dính FK),
-    /// hệ thống sẽ tự động chuyển sang trạng thái thanh lý (RETIRED) để bảo đảm toàn vẹn dữ liệu.
-    /// Nếu chưa từng kiểm tra, xóa hoàn toàn khỏi cơ sở dữ liệu.
+    /// Xóa khỏi danh sách quản lý; giữ bản ghi nếu đã có lịch sử kiểm tra.
     /// </summary>
     public async Task<bool> RetireOrDeleteAssetAsync(long assetId, int staffAccountId)
     {
@@ -271,17 +298,18 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
             .Include(a => a.InspectionItems)
             .FirstOrDefaultAsync(a => a.AssetId == assetId);
 
-        if (asset == null) return false;
+        if (asset == null || asset.DeletedAt != null) return false;
+        if (await HasBlockingIncidentAsync(assetId))
+            throw new InvalidOperationException("Không thể xóa thiết bị đang gặp sự cố.");
 
         if (asset.InspectionItems.Any())
         {
-            // Có lịch sử kiểm tra -> Chuyển sang thanh lý (RETIRED)
-            var before = $"Trạng thái: {asset.AssetStatus}";
-            asset.AssetStatus = "RETIRED";
+            asset.DeletedAt = _timeProvider.GetUtcNow().UtcDateTime;
             asset.UpdatedByStaffId = staffAccountId;
             await _db.SaveChangesAsync();
 
-            await LogAuditAsync(staffAccountId, "RETIRE_ASSET", asset.AssetId.ToString(), before, "Chuyển sang trạng thái thanh lý (RETIRED) do có lịch sử kiểm tra.");
+            await LogAuditAsync(staffAccountId, "DELETE_ASSET", asset.AssetId.ToString(),
+                $"Thiết bị {asset.AssetTag}, trạng thái {asset.AssetStatus}", "Ẩn khỏi quản lý; giữ lịch sử kiểm tra.");
             return true;
         }
 
@@ -293,6 +321,10 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
         await LogAuditAsync(staffAccountId, "DELETE_ASSET", assetId.ToString(), deleteSummary, "Đã xóa khỏi hệ thống");
         return true;
     }
+
+    private Task<bool> HasBlockingIncidentAsync(long assetId) => _db.AssetIncidents.AnyAsync(i =>
+        (i.ReviewStatus == "PENDING" || (i.ReviewStatus == "CONFIRMED" && i.FacilityHandledAt == null)) &&
+        i.InspectionItem != null && i.InspectionItem.AssetId == assetId);
     #endregion
 
     #region 3. TRUY VẤN PHÒNG (ROOM - READ ONLY)
@@ -314,7 +346,7 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
                 Floor = r.Floor,
                 Capacity = r.Capacity,
                 RoomStatus = r.RoomStatus,
-                AssetCount = r.Assets.Count
+                AssetCount = r.Assets.Count(a => a.DeletedAt == null)
             })
             .ToListAsync();
     }
@@ -373,6 +405,9 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
             query = query.Where(i => i.ReviewStatus == filter.ReviewStatus);
         }
 
+        if (filter.IncidentId.HasValue)
+            query = query.Where(i => i.IncidentId == filter.IncidentId.Value);
+
         // 4. Lọc theo phòng
         if (filter.RoomId.HasValue && filter.RoomId.Value > 0)
         {
@@ -411,6 +446,12 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
                 ReviewStatus = i.ReviewStatus,
                 VerifiedMissing = i.VerifiedMissing,
                 IncidentNotes = i.IncidentNotes,
+                FaultSource = i.FaultSource,
+                CompensationAmount = i.CompensationAmount,
+                CompensationPaidAt = i.CompensationPaidAt,
+                PayOsVerifiedAt = i.PayOsVerifiedAt,
+                CompensationNote = i.CompensationNote,
+                FacilityHandledAt = i.FacilityHandledAt,
                 Phase = (i.InspectionItem != null && i.InspectionItem.Inspection != null) ? i.InspectionItem.Inspection.Phase : "OUT",
                 GuardName = (i.InspectionItem != null && i.InspectionItem.Inspection != null && i.InspectionItem.Inspection.GuardAccount != null) 
                     ? i.InspectionItem.Inspection.GuardAccount.FullName 
@@ -474,6 +515,12 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
                 ReviewStatus = i.ReviewStatus,
                 VerifiedMissing = i.VerifiedMissing,
                 IncidentNotes = i.IncidentNotes,
+                FaultSource = i.FaultSource,
+                CompensationAmount = i.CompensationAmount,
+                CompensationPaidAt = i.CompensationPaidAt,
+                PayOsVerifiedAt = i.PayOsVerifiedAt,
+                CompensationNote = i.CompensationNote,
+                FacilityHandledAt = i.FacilityHandledAt,
                 Phase = (i.InspectionItem != null && i.InspectionItem.Inspection != null) ? i.InspectionItem.Inspection.Phase : "OUT",
                 GuardName = (i.InspectionItem != null && i.InspectionItem.Inspection != null && i.InspectionItem.Inspection.GuardAccount != null) 
                     ? i.InspectionItem.Inspection.GuardAccount.FullName 
@@ -501,6 +548,24 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
     /// </summary>
     public async Task<bool> ProcessIncidentAsync(ProcessIncidentInput input, int staffAccountId)
     {
+        if (input.Action is not ("MAINTENANCE" or "RESTORE" or "RETIRE") ||
+            input.TargetCondition is not ("GOOD" or "WORN" or "DAMAGED"))
+            throw new InvalidOperationException("Phương án xử lý không hợp lệ.");
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        var incident = await _db.AssetIncidents
+            .Include(i => i.InspectionItem)
+            .FirstOrDefaultAsync(i => i.IncidentId == input.IncidentId);
+        if (incident == null || incident.InspectionItem == null) return false;
+        if (incident.ReviewStatus != "CONFIRMED")
+            throw new InvalidOperationException("Chỉ xử lý sự cố đã được Admin xác nhận.");
+        if (incident.FaultSource != "SYSTEM")
+            throw new InvalidOperationException("Sự cố do sinh viên gây ra cần được định giá đền bù.");
+        if (incident.FacilityHandledAt != null)
+            throw new InvalidOperationException("Sự cố này đã được xử lý kỹ thuật.");
+        if (incident.InspectionItem.AssetId != input.AssetId)
+            throw new InvalidOperationException("Thiết bị không khớp với sự cố.");
+
         var asset = await _db.RoomAssets.FindAsync(input.AssetId);
         if (asset == null) return false;
 
@@ -514,9 +579,16 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
             _ => "MAINTENANCE"
         };
 
+        if (newStatus == "ACTIVE" && await _db.AssetIncidents.AnyAsync(i =>
+            i.IncidentId != incident.IncidentId && i.ReviewStatus == "CONFIRMED" &&
+            i.FacilityHandledAt == null && i.InspectionItem != null &&
+            i.InspectionItem.AssetId == asset.AssetId))
+            newStatus = "MAINTENANCE";
+
         asset.AssetStatus = newStatus;
         asset.RegisteredCondition = input.TargetCondition;
         asset.UpdatedByStaffId = staffAccountId;
+        incident.FacilityHandledAt = _timeProvider.GetUtcNow().UtcDateTime;
 
         await _db.SaveChangesAsync();
 
@@ -529,9 +601,11 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
         };
 
         var afterSummary = $"{actionText}. Cập nhật tình trạng: {asset.RegisteredCondition}, trạng thái: {asset.AssetStatus}" +
+                           (incident.CompensationAmount.HasValue ? $" | Đền bù: {incident.CompensationAmount:N0} VND" : "") +
                            (!string.IsNullOrWhiteSpace(input.MaintenanceNotes) ? $" | Ghi chú: {input.MaintenanceNotes}" : "");
 
         await LogAuditAsync(staffAccountId, "INCIDENT_MAINTENANCE", asset.AssetId.ToString(), beforeSummary, afterSummary);
+        await transaction.CommitAsync();
         return true;
     }
     #endregion
@@ -591,7 +665,7 @@ public class FacilitiesAssetRepository : IFacilitiesAssetRepository
             ActionType = actionType,
             TargetEntity = "ROOM_ASSET",
             TargetKey = targetKey,
-            OccurredAt = DateTime.UtcNow,
+            OccurredAt = _timeProvider.GetUtcNow().UtcDateTime,
             BeforeSummary = before,
             AfterSummary = after
         };

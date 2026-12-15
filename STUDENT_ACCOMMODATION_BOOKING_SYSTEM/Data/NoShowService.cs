@@ -2,7 +2,10 @@ using Microsoft.Data.SqlClient;
 
 namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Data;
 
-public sealed class NoShowService(IConfiguration configuration, ILogger<NoShowService> logger)
+public sealed class NoShowService(
+    IConfiguration configuration,
+    ILogger<NoShowService> logger,
+    TimeProvider timeProvider)
 {
     private readonly string _connectionString = configuration.GetConnectionString("AccommodationDb")
         ?? throw new InvalidOperationException("Thiếu ConnectionStrings:AccommodationDb.");
@@ -16,7 +19,7 @@ public sealed class NoShowService(IConfiguration configuration, ILogger<NoShowSe
         {
             // Lock each eligible booking while inserting its unique attendance row.
             await using var command = new SqlCommand("""
-                DECLARE @now datetime2(0)=SYSUTCDATETIME(), @guard int;
+                DECLARE @guard int;
                 SELECT TOP (1) @guard=account_id FROM dbo.SECURITY_GUARD ORDER BY account_id;
                 IF @guard IS NULL THROW 51100, 'No security guard account is available for automatic attendance.', 1;
                 DECLARE @created TABLE(attendance_id bigint);
@@ -33,6 +36,7 @@ public sealed class NoShowService(IConfiguration configuration, ILogger<NoShowSe
                   AND NOT EXISTS(SELECT 1 FROM dbo.CHECKOUT c WHERE c.booking_id=b.booking_id);
                 SELECT attendance_id FROM @created;
                 """, connection, transaction);
+            command.Parameters.AddWithValue("@now", timeProvider.GetUtcNow().UtcDateTime);
             var ids = new List<long>();
             await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
                 while (await reader.ReadAsync(cancellationToken)) ids.Add(reader.GetInt64(0));

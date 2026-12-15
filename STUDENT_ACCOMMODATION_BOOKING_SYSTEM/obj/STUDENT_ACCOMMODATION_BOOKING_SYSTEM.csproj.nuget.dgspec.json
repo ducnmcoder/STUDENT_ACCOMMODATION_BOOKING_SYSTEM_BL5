@@ -67,6 +67,14 @@
             "Microsoft.EntityFrameworkCore.SqlServer": {
               "target": "Package",
               "version": "[8.0.1, )"
+            },
+            "QRCoder": {
+              "target": "Package",
+              "version": "[1.9.0, )"
+            },
+            "payOS": {
+              "target": "Package",
+              "version": "[2.1.1, )"
             }
           },
           "imports": [

@@ -7,12 +7,14 @@ namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Data;
 public class GuardInspectionRepository
 {
     private readonly string _connectionString;
+    private readonly TimeProvider _timeProvider;
 
-    public GuardInspectionRepository(IConfiguration configuration)
+    public GuardInspectionRepository(IConfiguration configuration, TimeProvider timeProvider)
     {
         _connectionString =
             configuration.GetConnectionString("AccommodationDb")
             ?? throw new InvalidOperationException("Missing connection string.");
+        _timeProvider = timeProvider;
     }
 
     // Lấy các booking đã check-in để bảo vệ kiểm tra
@@ -121,7 +123,7 @@ public class GuardInspectionRepository
         const string assetSql = """
             SELECT asset_id, asset_tag, asset_name, registered_condition
             FROM dbo.ROOM_ASSET
-            WHERE room_id = @roomId
+            WHERE room_id = @roomId AND deleted_at IS NULL AND asset_status <> 'RETIRED'
             ORDER BY asset_id
             """;
 
@@ -156,6 +158,7 @@ public class GuardInspectionRepository
         if (model.Items == null ||
             model.Items.Any(x =>
                 x.ObservedState is not ("OK" or "DAMAGED" or "MISSING") ||
+                (x.ObservedState is "DAMAGED" or "MISSING" && x.FaultSource is not ("STUDENT" or "SYSTEM")) ||
                 x.ObservationNotes?.Length > 300))
         {
             throw new ArgumentException("Thông tin thiết bị không hợp lệ.");
@@ -166,6 +169,7 @@ public class GuardInspectionRepository
 
         await using var transaction =
             (SqlTransaction)await connection.BeginTransactionAsync();
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
 
         // Kiểm tra booking và phòng trước khi lưu
         const string bookingSql = """
@@ -206,7 +210,7 @@ public class GuardInspectionRepository
         var validIds = new HashSet<long>();
 
         await using (var command = new SqlCommand(
-            "SELECT asset_id FROM dbo.ROOM_ASSET WHERE room_id = @roomId",
+            "SELECT asset_id FROM dbo.ROOM_ASSET WHERE room_id = @roomId AND deleted_at IS NULL AND asset_status <> 'RETIRED'",
             connection, transaction))
         {
             command.Parameters.AddWithValue("@roomId", roomId);
@@ -238,7 +242,7 @@ public class GuardInspectionRepository
              overall_condition, inspection_notes)
             OUTPUT INSERTED.inspection_id
             VALUES
-            (@bookingId, @guardId, @phase, SYSUTCDATETIME(),
+            (@bookingId, @guardId, @phase, @now,
              @condition, @notes)
             """;
 
@@ -250,6 +254,7 @@ public class GuardInspectionRepository
             command.Parameters.AddWithValue("@bookingId", model.BookingId);
             command.Parameters.AddWithValue("@guardId", guardId);
             command.Parameters.AddWithValue("@phase", model.Phase);
+            command.Parameters.AddWithValue("@now", now);
             command.Parameters.AddWithValue("@condition", overallCondition);
             command.Parameters.AddWithValue(
                 "@notes", (object?)model.InspectionNotes ?? DBNull.Value);
@@ -267,7 +272,7 @@ public class GuardInspectionRepository
                  observation_notes, confirmed_at)
                 OUTPUT INSERTED.inspection_item_id
                 VALUES
-                (@inspectionId, @assetId, @state, @notes, SYSUTCDATETIME())
+                (@inspectionId, @assetId, @state, @notes, @now)
                 """;
 
             long inspectionItemId;
@@ -278,6 +283,7 @@ public class GuardInspectionRepository
                 command.Parameters.AddWithValue("@inspectionId", inspectionId);
                 command.Parameters.AddWithValue("@assetId", item.AssetId);
                 command.Parameters.AddWithValue("@state", item.ObservedState);
+                command.Parameters.AddWithValue("@now", now);
                 command.Parameters.AddWithValue(
                     "@notes", (object?)item.ObservationNotes ?? DBNull.Value);
 
@@ -291,10 +297,10 @@ public class GuardInspectionRepository
                 const string incidentSql = """
                     INSERT INTO dbo.ASSET_INCIDENT
                     (inspection_item_id, incident_type, reported_at,
-                     review_status, verified_missing, incident_notes)
+                     review_status, verified_missing, incident_notes, fault_source)
                     VALUES
-                    (@itemId, @type, SYSUTCDATETIME(),
-                     'PENDING', 0, @notes)
+                    (@itemId, @type, @now,
+                     'PENDING', 0, @notes, @faultSource)
                     """;
 
                 await using var command =
@@ -302,6 +308,8 @@ public class GuardInspectionRepository
 
                 command.Parameters.AddWithValue("@itemId", inspectionItemId);
                 command.Parameters.AddWithValue("@type", item.ObservedState);
+                command.Parameters.AddWithValue("@faultSource", item.FaultSource!);
+                command.Parameters.AddWithValue("@now", now);
                 command.Parameters.AddWithValue(
                     "@notes", (object?)item.ObservationNotes ?? DBNull.Value);
 

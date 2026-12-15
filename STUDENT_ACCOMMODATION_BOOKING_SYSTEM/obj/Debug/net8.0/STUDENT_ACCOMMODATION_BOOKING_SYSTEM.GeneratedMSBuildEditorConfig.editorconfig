@@ -36,10 +36,6 @@ build_metadata.AdditionalFiles.CssScope =
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWRtaW5cTWFuYWdlUm9vbXMuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Semester7/PRN222/BL5/STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5/STUDENT_ACCOMMODATION_BOOKING_SYSTEM/Views/Admin/OccupiedRooms.cshtml]
-build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWRtaW5cT2NjdXBpZWRSb29tcy5jc2h0bWw=
-build_metadata.AdditionalFiles.CssScope = 
-
 [C:/Semester7/PRN222/BL5/STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5/STUDENT_ACCOMMODATION_BOOKING_SYSTEM/Views/Admin/ReviewIncident.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWRtaW5cUmV2aWV3SW5jaWRlbnQuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
@@ -114,6 +110,14 @@ build_metadata.AdditionalFiles.CssScope =
 
 [C:/Semester7/PRN222/BL5/STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5/STUDENT_ACCOMMODATION_BOOKING_SYSTEM/Views/Shared/_ValidationScriptsPartial.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9WYWxpZGF0aW9uU2NyaXB0c1BhcnRpYWwuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Semester7/PRN222/BL5/STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5/STUDENT_ACCOMMODATION_BOOKING_SYSTEM/Views/StudentCompensation/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU3R1ZGVudENvbXBlbnNhdGlvblxJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Semester7/PRN222/BL5/STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5/STUDENT_ACCOMMODATION_BOOKING_SYSTEM/Views/StudentCompensation/Pay.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU3R1ZGVudENvbXBlbnNhdGlvblxQYXkuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
 [C:/Semester7/PRN222/BL5/STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5/STUDENT_ACCOMMODATION_BOOKING_SYSTEM/Views/StudentRooms/Index.cshtml]

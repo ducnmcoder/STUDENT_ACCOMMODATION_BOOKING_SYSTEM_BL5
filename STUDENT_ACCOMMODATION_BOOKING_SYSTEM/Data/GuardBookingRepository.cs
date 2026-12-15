@@ -4,7 +4,7 @@ using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models;
 
 namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Data;
 
-public sealed class GuardBookingRepository(IConfiguration configuration)
+public sealed class GuardBookingRepository(IConfiguration configuration, TimeProvider timeProvider)
 {
     private readonly string _connectionString =
         configuration.GetConnectionString("AccommodationDb")
@@ -63,7 +63,6 @@ public sealed class GuardBookingRepository(IConfiguration configuration)
     {
         const string sql = """
         SET XACT_ABORT ON;
-        DECLARE @now datetime2(0) = SYSUTCDATETIME();
 
         DECLARE @created TABLE
         (
@@ -164,6 +163,7 @@ public sealed class GuardBookingRepository(IConfiguration configuration)
         await using var command = new SqlCommand(sql, connection);
         command.Parameters.AddWithValue("@bookingId", bookingId);
         command.Parameters.AddWithValue("@guardId", guardId);
+        command.Parameters.AddWithValue("@now", timeProvider.GetUtcNow().UtcDateTime);
 
         var result = await command.ExecuteScalarAsync();
         return Convert.ToInt32(result) == 1;
@@ -173,7 +173,6 @@ public sealed class GuardBookingRepository(IConfiguration configuration)
     {
         const string sql = """
         SET XACT_ABORT ON;
-        DECLARE @now datetime2(0) = SYSUTCDATETIME();
 
         DECLARE @created TABLE
         (
@@ -292,6 +291,7 @@ public sealed class GuardBookingRepository(IConfiguration configuration)
         await using var command = new SqlCommand(sql, connection);
         command.Parameters.AddWithValue("@bookingId", bookingId);
         command.Parameters.AddWithValue("@guardId", guardId);
+        command.Parameters.AddWithValue("@now", timeProvider.GetUtcNow().UtcDateTime);
 
         var result = await command.ExecuteScalarAsync();
         return Convert.ToInt32(result) == 1;

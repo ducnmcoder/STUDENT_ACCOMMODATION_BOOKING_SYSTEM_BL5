@@ -18,7 +18,7 @@ public interface IFacilitiesAssetRepository
     Task<bool> IsAssetTagExistsAsync(string assetTag, long? excludeAssetId = null);
     Task<long> CreateAssetAsync(AssetCreateInput input, int staffAccountId);
     Task<bool> UpdateAssetAsync(AssetEditInput input, int staffAccountId);
-    Task<bool> UpdateAssetStatusAsync(AssetStatusUpdateInput input, int staffAccountId);
+    Task<bool> ChangeAssetStatusAsync(long assetId, string status, int staffAccountId);
     Task<bool> RetireOrDeleteAssetAsync(long assetId, int staffAccountId);
 
     // ==================== 3. TRUY VẤN PHÒNG (ROOM - READ ONLY) ====================
