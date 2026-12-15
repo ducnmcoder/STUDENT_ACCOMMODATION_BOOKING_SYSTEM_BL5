@@ -2,17 +2,9 @@
 @{
     Layout = null;
     ViewData["Title"] = "Quản lý Cơ sở vật chất";
-    var activeMenu = Model.ActiveTab;
-    if (Model.ActiveTab == "assets" && Model.AssetFilter.Status == "MAINTENANCE") activeMenu = "maintenance";
-    if (Model.ActiveTab == "assets" && Model.AssetFilter.Status == "RETIRED") activeMenu = "retired";
-
-    ViewData["ActiveMenu"] = activeMenu;
-    ViewData["CurrentRoomId"] = Model.AssetFilter.RoomId;
+    ViewData["ActiveMenu"] = Model.ActiveTab;
     ViewData["StaffName"] = Model.StaffName;
-    ViewData["SidebarRooms"] = Model.Rooms;
     ViewData["PendingIncidents"] = Model.Stats.PendingIncidents;
-    ViewData["MaintenanceCount"] = Model.Stats.MaintenanceAssets;
-    ViewData["RetiredCount"] = Model.Stats.RetiredAssets;
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -82,7 +74,7 @@
                 <header class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
                     <div>
                         <div class="eyebrow dark">QUẢN LÝ THIẾT BỊ</div>
-                        <h1>Thiết bị theo phòng</h1>
+                        <h1>Quản lý thiết bị</h1>
                         <p>Theo dõi tình trạng kỹ thuật, thêm mới và cập nhật trạng thái thiết bị.</p>
                     </div>
                     <div>
@@ -126,10 +118,10 @@
                                 <label class="form-label small fw-bold text-muted">TRẠNG THÁI</label>
                                 <select name="status" class="form-control">
                                     <option value="">-- Tất cả --</option>
-                                    <option value="ACTIVE" selected="@(Model.AssetFilter.Status == "ACTIVE")">Đang dùng (ACTIVE)</option>
-                                    <option value="MAINTENANCE" selected="@(Model.AssetFilter.Status == "MAINTENANCE")">Bảo trì (MAINTENANCE)</option>
-                                    <option value="RETIRED" selected="@(Model.AssetFilter.Status == "RETIRED")">Thanh lý (RETIRED)</option>
-                                    <option value="MISSING" selected="@(Model.AssetFilter.Status == "MISSING")">Thất lạc (MISSING)</option>
+                                    <option value="ACTIVE" selected="@(Model.AssetFilter.Status == "ACTIVE")">Đang hoạt động</option>
+                                    <option value="MAINTENANCE" selected="@(Model.AssetFilter.Status == "MAINTENANCE")">Đang bảo trì</option>
+                                    <option value="RETIRED" selected="@(Model.AssetFilter.Status == "RETIRED")">Đã thanh lý</option>
+                                    <option value="INCIDENT" selected="@(Model.AssetFilter.Status == "INCIDENT")">Đang gặp sự cố</option>
                                 </select>
                             </div>
                             <div class="col-md-2 d-flex gap-2">
@@ -163,9 +155,9 @@
                                         <tr>
                                             <td class="ps-3">
                                                 <strong class="font-monospace text-primary">@asset.AssetTag</strong>
-                                                @if (asset.IncidentCount > 0)
+                                                @if (asset.OpenIncidentId.HasValue)
                                                 {
-                                                    <span class="badge bg-danger ms-1" title="@asset.IncidentCount sự cố liên quan">@asset.IncidentCount sự cố</span>
+                                                    <span class="badge bg-danger ms-1" title="@asset.OpenIncidentCount sự cố cần khắc phục">@asset.OpenIncidentCount sự cố</span>
                                                 }
                                             </td>
                                             <td><strong>@asset.AssetName</strong></td>
@@ -187,21 +179,22 @@
                                                 }
                                             </td>
                                             <td>
-                                                @if (asset.AssetStatus == "ACTIVE")
+                                                @if (asset.OpenIncidentId.HasValue)
                                                 {
-                                                    <span class="badge bg-info bg-opacity-10 text-info px-2 py-1">Đang hoạt động</span>
-                                                }
-                                                else if (asset.AssetStatus == "MAINTENANCE")
-                                                {
-                                                    <span class="badge bg-warning bg-opacity-10 text-warning px-2 py-1">Đang bảo trì</span>
-                                                }
-                                                else if (asset.AssetStatus == "RETIRED")
-                                                {
-                                                    <span class="badge bg-secondary bg-opacity-10 text-secondary px-2 py-1">Đã thanh lý</span>
+                                                    <span class="badge bg-danger px-2 py-1">Đang gặp sự cố</span>
                                                 }
                                                 else
                                                 {
-                                                    <span class="badge bg-danger bg-opacity-10 text-danger px-2 py-1">Thất lạc</span>
+                                                    <form asp-controller="Facilities" asp-action="ChangeAssetStatus" method="post">
+                                                        <input type="hidden" name="assetId" value="@asset.AssetId" />
+                                                        <label class="visually-hidden" for="asset-status-@asset.AssetId">Trạng thái thiết bị @asset.AssetTag</label>
+                                                        <select id="asset-status-@asset.AssetId" name="status" class="form-select form-select-sm" style="min-width:160px" onchange="this.form.requestSubmit()">
+                                                            <option value="ACTIVE" selected="@(asset.AssetStatus == "ACTIVE")">Đang hoạt động</option>
+                                                            <option value="MAINTENANCE" selected="@(asset.AssetStatus == "MAINTENANCE")">Đang bảo trì</option>
+                                                            <option value="RETIRED" selected="@(asset.AssetStatus == "RETIRED")">Đã thanh lý</option>
+                                                        </select>
+                                                        <button type="submit" class="visually-hidden">Lưu trạng thái</button>
+                                                    </form>
                                                 }
                                             </td>
                                             <td>
@@ -215,31 +208,27 @@
                                             </td>
                                             <td class="text-end pe-3">
                                                 <div class="btn-group btn-group-sm">
-                                                    <button type="button" class="btn btn-outline-secondary" 
-                                                            data-bs-toggle="modal" data-bs-target="#updateStatusModal"
-                                                            data-asset-id="@asset.AssetId"
-                                                            data-asset-tag="@asset.AssetTag"
-                                                            data-asset-name="@asset.AssetName"
-                                                            data-asset-condition="@asset.RegisteredCondition"
-                                                            data-asset-status="@asset.AssetStatus">
-                                                        Trạng thái
-                                                    </button>
-                                                    <button type="button" class="btn btn-outline-primary"
-                                                            data-bs-toggle="modal" data-bs-target="#editAssetModal"
-                                                            data-asset-id="@asset.AssetId"
-                                                            data-asset-tag="@asset.AssetTag"
-                                                            data-asset-name="@asset.AssetName"
-                                                            data-room-id="@asset.RoomId"
-                                                            data-asset-condition="@asset.RegisteredCondition"
-                                                            data-asset-status="@asset.AssetStatus">
-                                                        Sửa
-                                                    </button>
-                                                    <form asp-controller="Facilities" asp-action="RetireOrDeleteAsset" method="post" style="display:inline;" onsubmit="return confirm('Bạn có chắc chắn muốn thanh lý / xóa thiết bị này?');">
-                                                        <input type="hidden" name="assetId" value="@asset.AssetId" />
-                                                        <button type="submit" class="btn btn-outline-danger" title="Thanh lý / Xóa">
-                                                            Xóa
-                                                        </button>
-                                                    </form>
+                                                    @if (asset.OpenIncidentId.HasValue)
+                                                    {
+                                                        <a class="btn btn-outline-warning" href="/facilities?tab=incidents&incidentId=@asset.OpenIncidentId#incident-@asset.OpenIncidentId">Khắc phục</a>
+                                                    }
+                                                    else
+                                                    {
+                                                        @if (asset.AssetStatus != "RETIRED")
+                                                        {
+                                                            <button type="button" class="btn btn-outline-primary"
+                                                                    data-bs-toggle="modal" data-bs-target="#editAssetModal"
+                                                                    data-asset-id="@asset.AssetId"
+                                                                    data-asset-tag="@asset.AssetTag"
+                                                                    data-asset-name="@asset.AssetName"
+                                                                    data-room-id="@asset.RoomId"
+                                                                    data-asset-condition="@asset.RegisteredCondition">Sửa</button>
+                                                        }
+                                                        <form asp-controller="Facilities" asp-action="RetireOrDeleteAsset" method="post" style="display:inline;" onsubmit="return confirm('Bạn có chắc chắn muốn xóa thiết bị này khỏi danh sách?');">
+                                                            <input type="hidden" name="assetId" value="@asset.AssetId" />
+                                                            <button type="submit" class="btn btn-outline-danger">Xóa</button>
+                                                        </form>
+                                                    }
                                                 </div>
                                             </td>
                                         </tr>
@@ -277,13 +266,21 @@
                 <header class="page-header mb-4">
                     <div class="eyebrow dark">SỰ CỐ & KIỂM TRA</div>
                     <h1>Sự cố thiết bị do bảo vệ báo cáo</h1>
-                    <p>Tiếp nhận sự cố hỏng hóc/thất lạc từ biên bản kiểm tra phòng và cập nhật phương án xử lý bảo trì.</p>
+                    <p>Tiếp nhận sự cố từ biên bản kiểm tra phòng, định giá đền bù hoặc xử lý bảo trì.</p>
+                    @if (Model.IncidentFilter.IncidentId.HasValue)
+                    {
+                        <a href="/facilities?tab=incidents" class="btn btn-outline-secondary btn-sm">← Xem tất cả sự cố</a>
+                    }
                 </header>
 
                 <!-- BỘ LỌC SỰ CỐ -->
                 <section class="profile-card mb-3 p-3">
                     <form method="get" action="/facilities">
                         <input type="hidden" name="tab" value="incidents" />
+                        @if (Model.IncidentFilter.IncidentId.HasValue)
+                        {
+                            <input type="hidden" name="incidentId" value="@Model.IncidentFilter.IncidentId" />
+                        }
                         <div class="row g-2 align-items-end">
                             <div class="col-md-3">
                                 <label class="form-label small fw-bold text-muted">TÌM KIẾM</label>
@@ -322,10 +319,12 @@
                                 <tr>
                                     <th class="ps-3 py-3">MÃ SỰ CỐ</th>
                                     <th>LOẠI SỰ CỐ</th>
+                                    <th>NGUYÊN NHÂN / ĐỀN BÙ</th>
                                     <th>THIẾT BỊ & PHÒNG</th>
                                     <th>THỜI GIAN BÁO</th>
                                     <th>BẢO VỆ GHI CHÚ</th>
                                     <th>DUYỆT ADMIN</th>
+                                    <th>TRẠNG THÁI CHI TRẢ</th>
                                     <th class="text-end pe-3">XỬ LÝ KỸ THUẬT</th>
                                 </tr>
                             </thead>
@@ -334,7 +333,7 @@
                                 {
                                     @foreach (var inc in Model.IncidentsPaged.Items)
                                     {
-                                        <tr>
+                                        <tr id="incident-@inc.IncidentId" class="@(Model.IncidentFilter.IncidentId == inc.IncidentId ? "table-warning" : "")">
                                             <td class="ps-3">
                                                 <strong class="font-monospace">#INC-@inc.IncidentId</strong>
                                                 <div class="text-muted small">Biên bản @inc.Phase (BK #@inc.BookingId)</div>
@@ -350,13 +349,24 @@
                                                 }
                                             </td>
                                             <td>
+                                                <strong>@(inc.FaultSource == "STUDENT" ? "Sinh viên" : "Hệ thống")</strong>
+                                                @if (inc.FaultSource == "STUDENT" && inc.ReviewStatus == "CONFIRMED")
+                                                {
+                                                    <div class="small text-muted">
+                                                        @(inc.CompensationAmount.HasValue ? $"{inc.CompensationAmount.Value:N0} đ" : "Chưa báo giá")
+                                                        @if (inc.PayOsVerifiedAt.HasValue) { <span> · payOS đã xác nhận</span> }
+                                                        @if (!string.IsNullOrWhiteSpace(inc.CompensationNote)) { <span class="d-block">@inc.CompensationNote</span> }
+                                                    </div>
+                                                }
+                                            </td>
+                                            <td>
                                                 <strong>@inc.AssetName</strong>
                                                 <div class="text-muted small">
                                                     Tem: <span class="font-monospace fw-bold text-dark">@inc.AssetTag</span> | Phòng @inc.RoomCode (@inc.Building)
                                                 </div>
                                             </td>
                                             <td>
-                                                @inc.ReportedAt.ToString("dd/MM/yyyy HH:mm")
+                                                @SystemTime.ToMachineLocal(inc.ReportedAt).ToString("dd/MM/yyyy HH:mm")
                                                 <div class="text-muted small">Bảo vệ: @inc.GuardName</div>
                                             </td>
                                             <td>
@@ -376,18 +386,51 @@
                                                     <span class="badge bg-secondary bg-opacity-10 text-secondary px-2 py-1">Admin từ chối</span>
                                                 }
                                             </td>
+                                            <td>
+                                                @if (!inc.CompensationAmount.HasValue)
+                                                {
+                                                    <span class="badge bg-secondary">Không áp dụng</span>
+                                                }
+                                                else if (inc.PayOsVerifiedAt.HasValue)
+                                                {
+                                                    <span class="badge bg-success">Đã chi trả</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-warning text-dark">Chưa chi trả</span>
+                                                }
+                                            </td>
                                             <td class="text-end pe-3">
-                                                <button type="button" class="primary-button" style="min-height:36px; padding:0 14px; font-size:0.8rem; gap:6px;"
-                                                        data-bs-toggle="modal" data-bs-target="#processIncidentModal"
-                                                        data-incident-id="@inc.IncidentId"
-                                                        data-asset-id="@inc.AssetId"
-                                                        data-asset-tag="@inc.AssetTag"
-                                                        data-asset-name="@inc.AssetName"
-                                                        data-incident-type="@inc.IncidentType"
-                                                        data-current-status="@inc.CurrentAssetStatus"
-                                                        data-current-condition="@inc.CurrentAssetCondition">
-                                                    Xử lý bảo trì
-                                                </button>
+                                                @if (inc.FaultSource == "STUDENT" && inc.ReviewStatus == "CONFIRMED" && !inc.PayOsVerifiedAt.HasValue)
+                                                {
+                                                    <button type="button" class="btn btn-outline-primary btn-sm me-1"
+                                                            data-bs-toggle="modal" data-bs-target="#quoteCompensationModal"
+                                                            data-incident-id="@inc.IncidentId"
+                                                            data-asset-name="@inc.AssetName"
+                                                            data-amount="@(inc.CompensationAmount?.ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                                            data-note="@inc.CompensationNote">Định giá</button>
+                                                }
+                                                else if (inc.FaultSource == "SYSTEM" && inc.ReviewStatus == "CONFIRMED" && !inc.FacilityHandledAt.HasValue)
+                                                {
+                                                    <button type="button" class="primary-button" style="min-height:36px; padding:0 14px; font-size:0.8rem; gap:6px;"
+                                                            data-bs-toggle="modal" data-bs-target="#processIncidentModal"
+                                                            data-incident-id="@inc.IncidentId"
+                                                            data-asset-id="@inc.AssetId"
+                                                            data-asset-tag="@inc.AssetTag"
+                                                            data-asset-name="@inc.AssetName"
+                                                            data-incident-type="@inc.IncidentType"
+                                                            data-fault-source="@inc.FaultSource"
+                                                            data-current-status="@inc.CurrentAssetStatus"
+                                                            data-current-condition="@inc.CurrentAssetCondition">Xử lý bảo trì</button>
+                                                }
+                                                else if (inc.ReviewStatus == "CONFIRMED")
+                                                {
+                                                    <span class="text-muted small">Đã ghi nhận</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted small">Chờ duyệt</span>
+                                                }
                                             </td>
                                         </tr>
                                     }
@@ -395,7 +438,7 @@
                                 else
                                 {
                                     <tr>
-                                        <td colspan="7" class="text-center py-4 text-muted">Không có sự cố thiết bị nào.</td>
+                                        <td colspan="9" class="text-center py-4 text-muted">Không có sự cố thiết bị nào.</td>
                                     </tr>
                                 }
                             </tbody>
@@ -431,7 +474,7 @@
                                     {
                                         <tr>
                                             <td class="ps-3"><span class="font-monospace">#LOG-@log.AuditId</span></td>
-                                            <td>@log.OccurredAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td>
+                                            <td>@SystemTime.ToMachineLocal(log.OccurredAt).ToString("dd/MM/yyyy HH:mm:ss")</td>
                                             <td><span class="badge bg-secondary">@log.ActionType</span></td>
                                             <td><strong class="font-monospace text-primary">#@log.TargetKey</strong></td>
                                             <td><strong>@log.PerformedByName</strong></td>
@@ -503,8 +546,7 @@
                                 <label class="form-label fw-bold small">Trạng thái hoạt động</label>
                                 <select name="AssetStatus" class="form-control">
                                     <option value="ACTIVE">Đang hoạt động</option>
-                                    <option value="MAINTENANCE">Bảo trì</option>
-                                    <option value="RETIRED">Thanh lý</option>
+                                    <option value="MAINTENANCE">Đang bảo trì</option>
                                 </select>
                             </div>
                         </div>
@@ -546,75 +588,18 @@
                             <label class="form-label fw-bold small">Tên thiết bị</label>
                             <input type="text" name="AssetName" id="edit-asset-name" class="form-control" required maxlength="150" />
                         </div>
-                        <div class="row g-2">
-                            <div class="col-6 mb-3">
-                                <label class="form-label fw-bold small">Tình trạng</label>
-                                <select name="RegisteredCondition" id="edit-condition" class="form-control">
-                                    <option value="GOOD">Tốt (GOOD)</option>
-                                    <option value="WORN">Hao mòn (WORN)</option>
-                                    <option value="DAMAGED">Hư hỏng (DAMAGED)</option>
-                                </select>
-                            </div>
-                            <div class="col-6 mb-3">
-                                <label class="form-label fw-bold small">Trạng thái</label>
-                                <select name="AssetStatus" id="edit-status" class="form-control">
-                                    <option value="ACTIVE">Đang hoạt động</option>
-                                    <option value="MAINTENANCE">Bảo trì</option>
-                                    <option value="RETIRED">Thanh lý</option>
-                                    <option value="MISSING">Thất lạc</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
-                        <button type="submit" class="primary-button" style="min-height:42px;">Cập nhật</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal 3: Cập nhật nhanh tình trạng & trạng thái -->
-    <div class="modal fade" id="updateStatusModal" tabindex="-1" aria-labelledby="updateStatusModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <form asp-controller="Facilities" asp-action="UpdateAssetStatus" method="post">
-                    <input type="hidden" name="AssetId" id="status-asset-id" />
-                    <div class="modal-header">
-                        <h5 class="modal-title fw-bold" id="updateStatusModalLabel">Cập nhật tình trạng & trạng thái</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body">
                         <div class="mb-3">
-                            <label class="form-label text-muted small">Thiết bị:</label>
-                            <div class="fw-bold fs-6" id="status-asset-display"></div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-bold small">Tình trạng kỹ thuật</label>
-                            <select name="RegisteredCondition" id="status-condition" class="form-control">
+                            <label class="form-label fw-bold small">Tình trạng</label>
+                            <select name="RegisteredCondition" id="edit-condition" class="form-control">
                                 <option value="GOOD">Tốt (GOOD)</option>
                                 <option value="WORN">Hao mòn (WORN)</option>
                                 <option value="DAMAGED">Hư hỏng (DAMAGED)</option>
                             </select>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-bold small">Trạng thái hoạt động</label>
-                            <select name="AssetStatus" id="status-status" class="form-control">
-                                <option value="ACTIVE">Đang hoạt động (ACTIVE)</option>
-                                <option value="MAINTENANCE">Đưa vào bảo trì (MAINTENANCE)</option>
-                                <option value="RETIRED">Đã thanh lý (RETIRED)</option>
-                                <option value="MISSING">Báo mất (MISSING)</option>
-                            </select>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-bold small">Ghi chú</label>
-                            <textarea name="Note" class="form-control" rows="2" placeholder="Nhập lý do thay đổi..."></textarea>
-                        </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
-                        <button type="submit" class="primary-button" style="min-height:42px;">Lưu</button>
+                        <button type="submit" class="primary-button" style="min-height:42px;">Cập nhật</button>
                     </div>
                 </form>
             </div>
@@ -667,6 +652,37 @@
         </div>
     </div>
 
+    <div class="modal fade" id="quoteCompensationModal" tabindex="-1" aria-labelledby="quoteCompensationTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form asp-controller="Facilities" asp-action="QuoteCompensation" method="post">
+                    <input type="hidden" name="incidentId" id="quote-incident-id" />
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="quoteCompensationTitle">Định giá đền bù</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="quote-asset-name" class="fw-semibold"></p>
+                        <div class="mb-3">
+                            <label for="quote-amount" class="form-label">Số tiền đền bù (VND)</label>
+                            <input id="quote-amount" name="amount" type="number" class="form-control"
+                                   min="1" max="2000000000" step="1" required />
+                            <small class="text-muted">Giá được khóa sau khi sinh viên tạo mã thanh toán payOS.</small>
+                        </div>
+                        <div>
+                            <label for="quote-note" class="form-label">Căn cứ định giá</label>
+                            <textarea id="quote-note" name="note" class="form-control" maxlength="300" rows="3" required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-primary">Lưu báo giá</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script>
@@ -679,18 +695,6 @@
                 document.getElementById('edit-asset-name').value = btn.getAttribute('data-asset-name');
                 document.getElementById('edit-room-id').value = btn.getAttribute('data-room-id');
                 document.getElementById('edit-condition').value = btn.getAttribute('data-asset-condition');
-                document.getElementById('edit-status').value = btn.getAttribute('data-asset-status');
-            });
-        }
-
-        const statusModal = document.getElementById('updateStatusModal');
-        if (statusModal) {
-            statusModal.addEventListener('show.bs.modal', function (event) {
-                const btn = event.relatedTarget;
-                document.getElementById('status-asset-id').value = btn.getAttribute('data-asset-id');
-                document.getElementById('status-asset-display').innerText = `${btn.getAttribute('data-asset-name')} (Tem: ${btn.getAttribute('data-asset-tag')})`;
-                document.getElementById('status-condition').value = btn.getAttribute('data-asset-condition');
-                document.getElementById('status-status').value = btn.getAttribute('data-asset-status');
             });
         }
 
@@ -704,11 +708,22 @@
                 const name = btn.getAttribute('data-asset-name');
                 const type = btn.getAttribute('data-incident-type');
                 const currentStatus = btn.getAttribute('data-current-status');
+                const studentFault = btn.getAttribute('data-fault-source') === 'STUDENT';
 
                 document.getElementById('proc-incident-id').value = incId;
                 document.getElementById('proc-asset-id').value = assetId;
                 document.getElementById('proc-incident-title').innerText = `Sự cố #${incId}: ${type === 'DAMAGED' ? 'Hư hỏng' : 'Thất lạc'}`;
-                document.getElementById('proc-incident-desc').innerText = `Thiết bị: ${name} (Mã tem: ${tag}) | Trạng thái hiện tại: ${currentStatus}`;
+                document.getElementById('proc-incident-desc').innerText = `Thiết bị: ${name} (Mã tem: ${tag}) | Nguyên nhân: ${studentFault ? 'Sinh viên' : 'Hệ thống'} | Trạng thái hiện tại: ${currentStatus}`;
+            });
+        }
+        const quoteModal = document.getElementById('quoteCompensationModal');
+        if (quoteModal) {
+            quoteModal.addEventListener('show.bs.modal', function (event) {
+                const btn = event.relatedTarget;
+                document.getElementById('quote-incident-id').value = btn.getAttribute('data-incident-id');
+                document.getElementById('quote-asset-name').textContent = btn.getAttribute('data-asset-name');
+                document.getElementById('quote-amount').value = btn.getAttribute('data-amount') || '';
+                document.getElementById('quote-note').value = btn.getAttribute('data-note') || '';
             });
         }
     </script>

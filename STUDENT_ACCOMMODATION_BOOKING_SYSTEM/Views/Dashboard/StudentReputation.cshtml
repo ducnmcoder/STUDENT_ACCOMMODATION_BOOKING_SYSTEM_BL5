@@ -1,28 +1,90 @@
 @model ReputationViewModel
 @{
+    Layout = "_StudentLayout";
     ViewData["Title"] = "Điểm uy tín";
+    ViewData["StudentNav"] = "reputation";
 }
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div><p class="text-uppercase text-secondary mb-1">STUDENT DASHBOARD</p><h1 class="h2">Điểm uy tín</h1><p class="text-secondary mb-0">Điểm theo tuần và lịch sử các lần cộng, trừ điểm.</p></div>
-        <a class="btn btn-outline-primary" href="/student">Quay lại dashboard</a>
+
+<header class="page-header">
+    <div>
+        <div class="eyebrow dark">TÀI KHOẢN SINH VIÊN</div>
+        <h1>Điểm uy tín</h1>
+        <p>Theo dõi điểm hiện tại và những lần thay đổi điểm của bạn.</p>
     </div>
-    <section class="card shadow-sm mb-4"><div class="card-body">
-        <h2 class="h5">Điểm theo tuần</h2>
-        @if (Model.Weeks.Count == 0) { <p class="text-secondary mb-0">Chưa có dữ liệu điểm uy tín.</p> }
-        else {
-            <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Tuần bắt đầu</th><th>Điểm đầu tuần</th><th>Điểm hiện tại</th><th>Trạng thái đặt chỗ</th><th>Cập nhật lúc</th></tr></thead><tbody>
-            @foreach (var week in Model.Weeks) { <tr><td>@week.WeekStart.ToString("dd/MM/yyyy")</td><td>@week.OpeningScore</td><td class="fw-semibold">@week.CurrentScore</td><td>@(week.BookingBlocked ? "Tạm khóa" : "Được phép")</td><td>@week.UpdatedAt.ToString("dd/MM/yyyy HH:mm") UTC</td></tr> }
-            </tbody></table></div>
-        }
-    </div></section>
-    <section class="card shadow-sm"><div class="card-body">
-        <h2 class="h5">Lịch sử điểm</h2>
-        @if (Model.Events.Count == 0) { <p class="text-secondary mb-0">Chưa có sự kiện điểm uy tín.</p> }
-        else {
-            <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Thời gian</th><th>Tuần</th><th>Sự kiện</th><th>Thay đổi</th><th>Mã lý do</th><th>Ghi chú</th></tr></thead><tbody>
-            @foreach (var item in Model.Events) { <tr><td>@item.OccurredAt.ToString("dd/MM/yyyy HH:mm") UTC</td><td>@item.WeekStart.ToString("dd/MM/yyyy")</td><td>@item.EventType</td><td class="@(item.ScoreDelta < 0 ? "text-danger" : "text-success") fw-semibold">@(item.ScoreDelta > 0 ? "+" : "")@item.ScoreDelta</td><td>@item.ReasonCode</td><td>@(item.Notes ?? "—")</td></tr> }
-            </tbody></table></div>
-        }
-    </div></section>
-</div>
+</header>
+
+<section class="profile-card">
+    <div class="card-heading">
+        <span class="card-icon" aria-hidden="true">★</span>
+        <div><h2>Điểm tháng hiện tại</h2><p>Điểm đang được dùng khi xét điều kiện đặt phòng.</p></div>
+    </div>
+    <div class="reputation-summary">
+        <strong class="reputation-score">@(Model.CurrentMonthlyScore?.ToString() ?? "—")</strong>
+        <div>
+            @if (Model.HasUnpaidCompensation)
+            {
+                <p class="text-danger fw-semibold">Điểm đang ở mức 0 vì bạn còn khoản đền bù thiệt hại chưa hoàn tất.</p>
+                <a asp-controller="StudentCompensation" asp-action="Index">Xem khoản cần đền bù</a>
+            }
+            else if (Model.CurrentMonthlyScore is null)
+            {
+                <p class="text-muted">Chưa có chính sách điểm uy tín đang áp dụng.</p>
+            }
+            else
+            {
+                <p class="text-muted">Điểm hiện có của bạn trong tháng này.</p>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="profile-card">
+    <div class="card-heading">
+        <span class="card-icon" aria-hidden="true">◷</span>
+        <div><h2>Lịch sử thay đổi điểm</h2><p>Các lần cộng và trừ điểm đã được ghi nhận.</p></div>
+    </div>
+    @if (Model.Events.Count == 0)
+    {
+        <p class="text-muted mb-0">Chưa có lần thay đổi điểm nào.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Thời gian</th><th>Nội dung</th><th class="text-end">Thay đổi</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Events)
+                {
+                    var eventLabel = item.EventType switch
+                    {
+                        "NO_SHOW" => "Không đến nhận phòng",
+                        "LATE_CHECKIN" => "Nhận phòng trễ",
+                        "LATE_CHECKOUT" => "Trả phòng trễ",
+                        "MISSING_ASSET" => "Làm mất thiết bị",
+                        "DAMAGED_ASSET" => "Làm hỏng thiết bị",
+                        "MANUAL_ADJUSTMENT" => "Điều chỉnh điểm",
+                        _ => "Thay đổi điểm"
+                    };
+                    <tr>
+                        <td class="text-nowrap">@SystemTime.ToMachineLocal(item.OccurredAt).ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <strong>@eventLabel</strong>
+                            @if (item.BookingId.HasValue)
+                            {
+                                <small class="d-block text-muted">Lượt đặt #@item.BookingId</small>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(item.Notes))
+                            {
+                                <small class="d-block text-muted">@item.Notes</small>
+                            }
+                        </td>
+                        <td class="text-end fw-semibold @(item.ScoreDelta < 0 ? "text-danger" : "text-success")">
+                            @(item.ScoreDelta > 0 ? "+" : "")@item.ScoreDelta
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

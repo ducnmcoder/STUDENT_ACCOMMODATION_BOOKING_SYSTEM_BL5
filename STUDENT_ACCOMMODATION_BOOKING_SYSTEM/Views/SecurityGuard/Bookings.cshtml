@@ -1,5 +1,7 @@
 ﻿@model List<STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models.GuardBookingViewModel>
 
+@inject TimeProvider TimeProvider
+
 @{
     Layout = null;
     ViewData["Title"] = "Danh sách lượt đến";
@@ -85,8 +87,8 @@
                                     <th>Sinh viên</th>
                                     <th>Mã SV</th>
                                     <th>Phòng</th>
-                                    <th>Bắt đầu (UTC+7)</th>
-                                    <th>Kết thúc (UTC+7)</th>
+                                    <th>Bắt đầu (giờ hệ thống)</th>
+                                    <th>Kết thúc (giờ hệ thống)</th>
                                     <th>Trạng thái</th>
                                     <th>Check-in</th>
                                 </tr>
@@ -100,8 +102,8 @@
                                         <td>@booking.StudentName</td>
                                         <td>@booking.StudentCode</td>
                                         <td>@booking.RoomCode</td>
-                                        <td>@booking.StartAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")</td>
-                                        <td>@booking.EndAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td>@SystemTime.ToMachineLocal(booking.StartAt).ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td>@SystemTime.ToMachineLocal(booking.EndAt).ToString("dd/MM/yyyy HH:mm")</td>
                                         <td>@booking.BookingStatus</td>
 
                                         <td>
@@ -111,7 +113,7 @@
                                                     @booking.CheckInOutcome
                                                 </span>
                                             }
-                                            else if (DateTime.UtcNow >= booking.EndAt)
+                                            else if (TimeProvider.GetUtcNow().UtcDateTime >= booking.EndAt)
                                             {
                                                 <span class="text-muted">Hết thời gian</span>
                                             }

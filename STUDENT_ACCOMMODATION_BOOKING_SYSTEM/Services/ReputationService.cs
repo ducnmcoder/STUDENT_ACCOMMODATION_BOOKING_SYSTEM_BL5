@@ -2,7 +2,10 @@ using Microsoft.Data.SqlClient;
 
 namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Data;
 
-public sealed class ReputationService(IConfiguration configuration, ILogger<ReputationService> logger)
+public sealed class ReputationService(
+    IConfiguration configuration,
+    ILogger<ReputationService> logger,
+    TimeProvider timeProvider)
 {
     private readonly string _connectionString = configuration.GetConnectionString("AccommodationDb")
         ?? throw new InvalidOperationException("Thiếu ConnectionStrings:AccommodationDb.");
@@ -35,12 +38,13 @@ public sealed class ReputationService(IConfiguration configuration, ILogger<Repu
             
             await using var insertEvent = new SqlCommand("""
                 INSERT INTO dbo.REPUTATION_EVENT (student_id, event_type, point_change, event_date, event_description)
-                VALUES (@studentId, @eventType, @pointChange, GETDATE(), @description)
+                VALUES (@studentId, @eventType, @pointChange, @now, @description)
                 """, connection, transaction);
             
             insertEvent.Parameters.AddWithValue("@studentId", studentId);
             insertEvent.Parameters.AddWithValue("@eventType", eventType);
             insertEvent.Parameters.AddWithValue("@pointChange", deductionPoints);
+            insertEvent.Parameters.AddWithValue("@now", timeProvider.GetUtcNow().UtcDateTime);
             insertEvent.Parameters.AddWithValue("@description", 
                 $"Thất lạc tài sản: {assetName}. {reason}");
             
@@ -85,7 +89,7 @@ public sealed class ReputationService(IConfiguration configuration, ILogger<Repu
         await connection.OpenAsync();
         
         // Lấy tuần hiện tại (ISO week)
-        var today = DateTime.Today;
+        var today = timeProvider.GetLocalNow().Date;
         var year = today.Year;
         var weekNumber = GetIso8601WeekOfYear(today);
         

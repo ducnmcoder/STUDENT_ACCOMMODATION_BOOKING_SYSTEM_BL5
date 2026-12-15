@@ -12,6 +12,11 @@
     </div>
 </header>
 
+        @if (TempData["Error"] is string error)
+        {
+            <div class="alert alert-danger" role="alert">✗ @error</div>
+        }
+
         <div class="row">
             <div class="col-md-8">
                 <div class="card mb-4">
@@ -29,14 +34,11 @@
                                     string severity = Model.Severity;
                                     switch (severity)
                                     {
-                                        case "MINOR":
-                                            <span class="badge bg-info">Nhẹ</span>
+                                        case "DAMAGED":
+                                            <span class="badge bg-warning text-dark">Hư hỏng</span>
                                             break;
-                                        case "MODERATE":
-                                            <span class="badge bg-warning">Trung Bình</span>
-                                            break;
-                                        case "SEVERE":
-                                            <span class="badge bg-danger">Nghiêm Trọng</span>
+                                        case "MISSING":
+                                            <span class="badge bg-danger">Thất lạc</span>
                                             break;
                                         default:
                                             <span class="badge bg-secondary">@severity</span>
@@ -48,14 +50,42 @@
                             <dt class="col-sm-4">Tài sản</dt>
                             <dd class="col-sm-8"><strong>@Model.AssetType</strong></dd>
 
+                            <dt class="col-sm-4">Nguyên nhân</dt>
+                            <dd class="col-sm-8">@(Model.FaultSource == "STUDENT" ? "Do sinh viên sử dụng" : "Do hệ thống / thiết bị tự phát sinh")</dd>
+
                             <dt class="col-sm-4">Phòng</dt>
                             <dd class="col-sm-8">@Model.RoomNumber</dd>
 
                             <dt class="col-sm-4">Người báo cáo</dt>
                             <dd class="col-sm-8">@Model.StudentName</dd>
 
+                            <dt class="col-sm-4">Điểm uy tín hiện tại</dt>
+                            <dd class="col-sm-8">
+                                @if (Model.CurrentReputationScore is null)
+                                {
+                                    <span class="text-muted">Chưa có chính sách điểm hiệu lực</span>
+                                }
+                                else
+                                {
+                                    <strong>@Model.CurrentReputationScore điểm</strong>
+                                }
+                            </dd>
+
+                            <dt class="col-sm-4">Điểm trừ sự cố</dt>
+                            <dd class="col-sm-8">
+                                @if (Model.FaultSource == "STUDENT" && Model.ReviewStatus != "REJECTED")
+                                {
+                                    <span class="badge bg-danger">-@Model.PointsDeducted điểm</span>
+                                    <small class="text-muted ms-2">@(Model.PenaltyApplied ? "Đã trừ" : "Sẽ trừ khi xác nhận")</small>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Không trừ điểm</span>
+                                }
+                            </dd>
+
                             <dt class="col-sm-4">Thời gian báo cáo</dt>
-                            <dd class="col-sm-8">@Model.ReportedAt.ToString("dd/MM/yyyy HH:mm:ss")</dd>
+                            <dd class="col-sm-8">@SystemTime.ToMachineLocal(Model.ReportedAt).ToString("dd/MM/yyyy HH:mm:ss")</dd>
 
                             <dt class="col-sm-4">Booking ID</dt>
                             <dd class="col-sm-8">#@Model.BookingId</dd>
@@ -97,12 +127,17 @@
                                     </div>
                                 </div>
 
-                                <div class="mb-3">
-                                    <label for="points" class="form-label">Điểm Uy Tín Bị Trừ</label>
-                                    <input type="number" name="pointsDeducted" id="points" class="form-control" 
-                                           min="0" max="100" value="0" />
-                                    <small class="form-text text-muted">Nhập 0 nếu không trừ điểm</small>
-                                </div>
+                                @if (Model.FaultSource == "STUDENT")
+                                {
+                                    <div class="alert alert-warning">
+                                        Khi chọn <strong>Chấp nhận</strong>, hệ thống sẽ tự động trừ
+                                        <strong>@Model.PointsDeducted điểm</strong> — toàn bộ điểm uy tín còn lại của sinh viên — để đưa điểm hiện tại về <strong>0</strong>.
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="alert alert-info">Nguyên nhân do hệ thống: xác nhận sự cố không trừ điểm uy tín.</div>
+                                }
 
                                 <div class="mb-3">
                                     <label for="notes" class="form-label">Ghi chú của admin</label>
@@ -129,10 +164,10 @@
                                     <p class="mt-2">@Model.AdminNotes</p>
                                 </div>
                             }
-                            @if (Model.PointsDeducted > 0)
+                            @if (Model.FaultSource == "STUDENT" && Model.ReviewStatus == "CONFIRMED")
                             {
                                 <div class="mt-3">
-                                    <strong>Điểm Trừ:</strong> @Model.PointsDeducted
+                                    <strong>Điểm đã trừ:</strong> -@Model.PointsDeducted điểm
                                 </div>
                             }
                             @if (Model.ReviewStatus == "CONFIRMED")
@@ -157,7 +192,8 @@
                     <div class="card-body">
                         <h5 class="card-title">💡 Lưu ý</h5>
                         <ul class="small mb-0">
-                            <li><strong>CHẤP NHẬN:</strong> Nếu nhập điểm trừ, hệ thống sẽ tự động trừ điểm uy tín sinh viên.</li>
+                            <li><strong>Nguyên nhân do sinh viên:</strong> Khi xác nhận, hệ thống trừ toàn bộ điểm uy tín còn lại về 0.</li>
+                            <li><strong>Nguyên nhân do hệ thống:</strong> Không trừ điểm uy tín.</li>
                             <li><strong>TỪ CHỐI:</strong> Không có hành động nào được thực hiện thêm.</li>
                             <li>Quyết định này không thể hoàn tác sau khi lưu.</li>
                             <li>Ghi chú của bạn sẽ được lưu vào cơ sở dữ liệu.</li>
@@ -165,16 +201,6 @@
                     </div>
                 </div>
 
-                @{
-                    if (Model.Severity == "SEVERE")
-                    {
-                        <div class="alert alert-warning mt-3">
-                            <strong>⚠️ Cảnh báo</strong>
-                            <br />
-                            Đây là sự cố <strong>NGHIÊM TRỌNG</strong>. Xem xét kỹ trước khi duyệt.
-                        </div>
-                    }
-                }
             </div>
         </div>
 
@@ -199,7 +225,7 @@
                     method: form.method,
                     incidentId: document.querySelector('input[name="incidentId"]')?.value,
                     decision: decision.value,
-                    points: document.getElementById('points')?.value
+                    points: @Model.PointsDeducted
                 });
                 
                 // Allow form to submit

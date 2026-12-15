@@ -39,13 +39,13 @@
                         <a class="nav-entry" asp-controller="StudentRooms" asp-action="Index"><span class="nav-icon" aria-hidden="true">▦</span> Danh sách phòng</a>
                         <a class="nav-entry" asp-controller="StudentRooms" asp-action="MyBookings"><span class="nav-icon" aria-hidden="true">◷</span> Đặt phòng của tôi</a>
                         <a class="nav-entry" asp-controller="Dashboard" asp-action="StudentReputation"><span class="nav-icon" aria-hidden="true">★</span> Điểm uy tín</a>
+                        <a class="nav-entry" asp-controller="StudentCompensation" asp-action="Index"><span class="nav-icon" aria-hidden="true">▤</span> Đền bù thiệt hại</a>
                     }
                     @if (Model.Role == "ADMIN")
                     {
                         <a class="nav-entry" href="/admin/rooms"><span class="nav-icon" aria-hidden="true">🏠</span> Quản lý phòng</a>
                         <a class="nav-entry" href="/admin/statistics"><span class="nav-icon" aria-hidden="true">📊</span> Thống kê sử dụng</a>
                         <a class="nav-entry" href="/admin/incidents"><span class="nav-icon" aria-hidden="true">⚠️</span> Duyệt sự cố</a>
-                        <a class="nav-entry" href="/admin/occupied-rooms"><span class="nav-icon" aria-hidden="true">📡</span> Phòng đang sử dụng</a>
                         <a class="nav-entry" asp-controller="Dashboard" asp-action="AdminReputation"><span class="nav-icon" aria-hidden="true">◷</span> Lịch sử điểm</a>
                     }
                     @if (Model.Role == "SECURITY_GUARD")

@@ -1,110 +1,337 @@
+@model UsageStatisticsViewModel
 @{
     Layout = "_DashboardLayout";
-    ViewData["Title"] = "Thống Kê Sử Dụng";
+    ViewData["Title"] = "Thống kê sử dụng phòng";
+    var startValue = Model.StartDate.ToString("yyyy-MM-dd");
+    var endValue = Model.EndDate.ToString("yyyy-MM-dd");
+    var buildings = Model.RoomOptions.Select(r => r.Building).Distinct().OrderBy(b => b).ToList();
+    var floors = Model.RoomOptions.Select(r => r.Floor).Distinct().OrderBy(f => f).ToList();
 }
 
-<div class="dashboard-header">
-    <h2>Thống Kê Sử Dụng Phòng</h2>
-</div>
-
-<div class="card mb-4">
-    <div class="card-header">
-        <h5 class="mb-0">Lọc Thống Kê</h5>
+<header class="page-header">
+    <div>
+        <div class="eyebrow dark">QUẢN LÝ PHÒNG</div>
+        <h1>Thống kê sử dụng phòng</h1>
+        <p>Lọc phòng và xem lịch sử sử dụng trong khoảng thời gian đã chọn.</p>
     </div>
-    <div class="card-body">
-        <form method="get" asp-action="UsageStatistics">
-            <div class="row">
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label>Từ ngày</label>
-                        <input type="date" name="startDate" class="form-control" value="@ViewBag.StartDate" />
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label>Đến ngày</label>
-                        <input type="date" name="endDate" class="form-control" value="@ViewBag.EndDate" />
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label>&nbsp;</label>
-                        <button type="submit" class="btn btn-primary form-control">Xem Thống Kê</button>
-                    </div>
-                </div>
+</header>
+
+<section class="profile-card">
+    <div class="card-heading">
+        <span class="card-icon" aria-hidden="true">⌕</span>
+        <div><h2>Bộ lọc thống kê</h2><p>Có thể chọn riêng tòa, tầng hoặc phòng; để trống để xem tất cả.</p></div>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.ValidationMessage))
+    {
+        <div class="alert alert-warning" role="alert">@Model.ValidationMessage</div>
+    }
+    <form method="get" asp-action="UsageStatistics">
+        <div class="row g-3 align-items-end">
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="start-date">Từ ngày</label>
+                <input id="start-date" type="date" name="startDate" class="form-control" value="@startValue" required />
             </div>
-        </form>
-    </div>
-</div>
-
-@if (ViewBag.Statistics != null)
-{
-    <div class="row">
-        <div class="col-md-6">
-            <div class="card mb-4">
-                <div class="card-header">
-                    <h5 class="mb-0">Thống Kê Theo Phòng</h5>
-                </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-striped">
-                            <thead>
-                                <tr>
-                                    <th>Phòng</th>
-                                    <th>Số Lượt Đặt</th>
-                                    <th>Tổng Số Ngày</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var stat in ViewBag.Statistics)
-                                {
-                                    <tr>
-                                        <td>@stat.RoomNumber</td>
-                                        <td>@stat.BookingCount</td>
-                                        <td>@stat.TotalDays</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="end-date">Đến ngày</label>
+                <input id="end-date" type="date" name="endDate" class="form-control" value="@endValue"
+                       min="@Model.StartDate.AddDays(1).ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="building">Tòa</label>
+                <select id="building" name="building" class="form-select">
+                    <option value="">Tất cả tòa</option>
+                    @foreach (var building in buildings)
+                    {
+                        <option value="@building" selected="@(Model.Building == building)">@building</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="floor">Tầng</label>
+                <select id="floor" name="floor" class="form-select">
+                    <option value="">Tất cả tầng</option>
+                    @foreach (var floor in floors)
+                    {
+                        <option value="@floor" selected="@(Model.Floor == floor)">Tầng @floor</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="room-id">Phòng</label>
+                <select id="room-id" name="roomId" class="form-select">
+                    <option value="">Tất cả phòng</option>
+                    @foreach (var room in Model.RoomOptions)
+                    {
+                        <option value="@room.RoomId" selected="@(Model.RoomId == room.RoomId)">@room.RoomCode · @room.Building · tầng @room.Floor</option>
+                    }
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <button type="submit" class="btn btn-primary w-100">Lọc phòng</button>
             </div>
         </div>
-        <div class="col-md-6">
-            <div class="card mb-4">
-                <div class="card-header">
-                    <h5 class="mb-0">Thống Kê Theo Tầng</h5>
+        <p class="form-text mt-3 mb-0">Khoảng thống kê tính từ đầu “Từ ngày” đến đầu “Đến ngày” theo giờ máy tính.</p>
+    </form>
+</section>
+
+<section class="profile-card" id="usage-statistics"
+         data-details-url="@Url.Action("UsageStatisticsDetails", "Admin")"
+         data-start-date="@startValue" data-end-date="@endValue">
+    <div class="card-heading">
+        <span class="card-icon" aria-hidden="true">01</span>
+        <div><h2>Danh sách phòng</h2><p>@Model.RoomStatistics.Count phòng phù hợp bộ lọc.</p></div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Phòng</th><th>Số lượt đặt</th><th>Tổng giờ đặt</th><th class="text-end">Chi tiết</th></tr></thead>
+            <tbody>
+                @if (Model.RoomStatistics.Count == 0)
+                {
+                    <tr><td colspan="4" class="text-center text-muted py-4">Không tìm thấy phòng phù hợp bộ lọc.</td></tr>
+                }
+                else
+                {
+                    @foreach (var stat in Model.RoomStatistics)
+                    {
+                        <tr>
+                            <td><strong>@stat.RoomNumber</strong><small class="d-block text-muted">@stat.Building · Tầng @stat.Floor</small></td>
+                            <td>@stat.BookingCount</td>
+                            <td>@stat.TotalHours.ToString("N1") giờ</td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-primary usage-detail-button"
+                                        data-room-id="@stat.RoomId" data-title="Phòng @stat.RoomNumber">Xem chi tiết</button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<div class="modal fade" id="usage-detail-modal" tabindex="-1" aria-labelledby="usage-detail-title" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="btn btn-outline-secondary btn-sm me-3" id="usage-detail-back" hidden>← Quay lại</button>
+                <div>
+                    <h2 class="modal-title h5" id="usage-detail-title">Chi tiết sử dụng</h2>
+                    <small class="text-muted" id="usage-detail-subtitle">Các lượt đặt theo thời gian, cùng trạng thái bảo vệ check-in và check-out.</small>
                 </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-striped">
-                            <thead>
-                                <tr>
-                                    <th>Tầng</th>
-                                    <th>Số Lượt Đặt</th>
-                                    <th>Tổng Số Ngày</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var stat in ViewBag.FloorStatistics)
-                                {
-                                    <tr>
-                                        <td>Tầng @stat.Floor</td>
-                                        <td>@stat.BookingCount</td>
-                                        <td>@stat.TotalDays</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
+                <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div id="usage-detail-content" aria-live="polite">
+                    <p class="text-muted mb-0">Đang tải dữ liệu…</p>
                 </div>
+                <div id="usage-more-content" hidden></div>
             </div>
         </div>
     </div>
+</div>
+
+@section Styles {
+    <style>
+        #usage-detail-modal [hidden] { display: none !important; }
+        .usage-detail-table { min-width: 980px; }
+        .usage-detail-table th { white-space: nowrap; }
+        .usage-detail-table small { display: block; color: #6c757d; }
+        .usage-detail-table td { vertical-align: top; }
+        .usage-more-table th { width: 38%; min-width: 170px; }
+        .usage-more-table td { overflow-wrap: anywhere; }
+    </style>
 }
-else
-{
-    <div class="alert alert-info">
-        Chọn khoảng thời gian để xem thống kê
-    </div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const page = document.getElementById('usage-statistics');
+            const modalElement = document.getElementById('usage-detail-modal');
+            const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+            const title = document.getElementById('usage-detail-title');
+            const subtitle = document.getElementById('usage-detail-subtitle');
+            const content = document.getElementById('usage-detail-content');
+            const moreContent = document.getElementById('usage-more-content');
+            const backButton = document.getElementById('usage-detail-back');
+            const modalBody = modalElement.querySelector('.modal-body');
+            const listSubtitle = subtitle.textContent;
+            let currentRoomTitle = '';
+            let previousScrollTop = 0;
+            let previousButton = null;
+            const dateFormatter = new Intl.DateTimeFormat('vi-VN', {
+                day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+            const bookingLabels = {
+                PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', COMPLETED: 'Đã hoàn thành'
+            };
+            const enrollmentLabels = {
+                ENROLLED: 'Đang học', SUSPENDED: 'Tạm đình chỉ', GRADUATED: 'Đã tốt nghiệp'
+            };
+            const usageLabels = {
+                NOT_USED: ['Chưa sử dụng', 'bg-secondary'],
+                IN_USE: ['Đang sử dụng', 'bg-primary'],
+                USED: ['Đã sử dụng', 'bg-success']
+            };
+            const formatTime = value => value ? dateFormatter.format(new Date(value)) : '—';
+
+            function cell(row, text, className) {
+                const td = document.createElement('td');
+                if (className) td.className = className;
+                td.textContent = text;
+                row.appendChild(td);
+                return td;
+            }
+
+            function showMore(item, button) {
+                previousButton = button;
+                previousScrollTop = modalBody.scrollTop;
+                moreContent.replaceChildren();
+                const table = document.createElement('table');
+                table.className = 'table table-striped table-bordered usage-more-table mb-0';
+                const body = document.createElement('tbody');
+                const fields = [
+                    ['Lượt đặt', `#${item.bookingId}`],
+                    ['Thời gian đặt', `${formatTime(item.startAt)} → ${formatTime(item.endAt)}`],
+                    ['Người thuê', `${item.studentName} · ${item.studentCode}`],
+                    ['Email', item.email || '—'],
+                    ['Phòng', `${item.roomCode} · ${item.building} · tầng ${item.floor}`],
+                    ['Bảo vệ check-in', formatTime(item.actualCheckInAt)],
+                    ['Bảo vệ check-out', formatTime(item.actualCheckOutAt)],
+                    ['Trạng thái sử dụng', (usageLabels[item.usageStatus] || usageLabels.NOT_USED)[0]],
+                    ['Trạng thái đặt phòng', bookingLabels[item.bookingStatus] || item.bookingStatus],
+                    ['Trạng thái sinh viên', enrollmentLabels[item.enrollmentStatus] || item.enrollmentStatus],
+                    ['Khóa / niên khóa', item.cohort || '—'],
+                    ['Mục đích sử dụng', item.purpose || '—'],
+                    ['Điểm uy tín hiện có', item.reputationScore === null ? 'Chưa có điểm' : `${item.reputationScore} điểm`],
+                    ['Điều kiện đặt phòng', item.bookingBlocked === null ? 'Chưa xác định' : item.bookingBlocked ? 'Tạm khóa' : 'Được phép']
+                ];
+                for (const [label, value] of fields) {
+                    const row = document.createElement('tr');
+                    const heading = document.createElement('th');
+                    heading.scope = 'row';
+                    heading.textContent = label;
+                    row.appendChild(heading);
+                    cell(row, value);
+                    body.appendChild(row);
+                }
+                table.appendChild(body);
+                moreContent.appendChild(table);
+                title.textContent = `Thông tin lượt đặt #${item.bookingId}`;
+                subtitle.textContent = `${item.roomCode} · ${item.studentName}`;
+                content.hidden = true;
+                moreContent.hidden = false;
+                backButton.hidden = false;
+                modalBody.scrollTop = 0;
+                backButton.focus();
+            }
+
+            backButton.addEventListener('click', () => {
+                moreContent.hidden = true;
+                content.hidden = false;
+                backButton.hidden = true;
+                title.textContent = `Chi tiết sử dụng – ${currentRoomTitle}`;
+                subtitle.textContent = listSubtitle;
+                modalBody.scrollTop = previousScrollTop;
+                previousButton?.focus();
+            });
+
+            function renderDetails(items) {
+                content.replaceChildren();
+                if (!items.length) {
+                    const empty = document.createElement('p');
+                    empty.className = 'text-center text-muted py-4 mb-0';
+                    empty.textContent = 'Phòng chưa có lượt đặt trong khoảng ngày đã chọn.';
+                    content.appendChild(empty);
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-responsive';
+                const table = document.createElement('table');
+                table.className = 'table table-hover usage-detail-table';
+                const head = document.createElement('thead');
+                const headerRow = document.createElement('tr');
+                for (const label of ['Thời gian đặt', 'Người thuê', 'Bảo vệ check-in', 'Bảo vệ check-out', 'Trạng thái sử dụng', 'Thông tin khác']) {
+                    const th = document.createElement('th');
+                    th.textContent = label;
+                    headerRow.appendChild(th);
+                }
+                head.appendChild(headerRow);
+                table.appendChild(head);
+                const body = document.createElement('tbody');
+                for (const item of items) {
+                    const row = document.createElement('tr');
+                    const period = cell(row, `${formatTime(item.startAt)} → ${formatTime(item.endAt)}`);
+                    const booking = document.createElement('small');
+                    booking.textContent = `Lượt đặt #${item.bookingId}`;
+                    period.appendChild(booking);
+                    const student = cell(row, item.studentName);
+                    const identity = document.createElement('small');
+                    identity.textContent = `${item.studentCode} · ${item.email}`;
+                    student.appendChild(identity);
+                    cell(row, formatTime(item.actualCheckInAt));
+                    cell(row, formatTime(item.actualCheckOutAt));
+                    const status = cell(row, '');
+                    const badge = document.createElement('span');
+                    const [label, color] = usageLabels[item.usageStatus] || usageLabels.NOT_USED;
+                    badge.className = `badge ${color}`;
+                    badge.textContent = label;
+                    status.appendChild(badge);
+                    const more = cell(row, '');
+                    const moreButton = document.createElement('button');
+                    moreButton.type = 'button';
+                    moreButton.className = 'btn btn-sm btn-outline-primary';
+                    moreButton.textContent = 'Xem thêm';
+                    moreButton.setAttribute('aria-label', `Xem thêm lượt đặt #${item.bookingId}`);
+                    moreButton.addEventListener('click', () => showMore(item, moreButton));
+                    more.appendChild(moreButton);
+                    body.appendChild(row);
+                }
+                table.appendChild(body);
+                wrapper.appendChild(table);
+                content.appendChild(wrapper);
+            }
+
+            document.querySelectorAll('.usage-detail-button').forEach(button => {
+                button.addEventListener('click', async () => {
+                    currentRoomTitle = button.dataset.title;
+                    title.textContent = `Chi tiết sử dụng – ${currentRoomTitle}`;
+                    subtitle.textContent = listSubtitle;
+                    content.hidden = false;
+                    moreContent.hidden = true;
+                    backButton.hidden = true;
+                    modalBody.scrollTop = 0;
+                    content.innerHTML = '<p class="text-muted mb-0">Đang tải dữ liệu…</p>';
+                    modal.show();
+                    const query = new URLSearchParams({
+                        roomId: button.dataset.roomId,
+                        startDate: page.dataset.startDate,
+                        endDate: page.dataset.endDate
+                    });
+                    try {
+                        const response = await fetch(`${page.dataset.detailsUrl}?${query}`, { headers: { Accept: 'application/json' } });
+                        const result = await response.json();
+                        if (!response.ok) throw new Error(result.message || 'Không thể tải chi tiết sử dụng.');
+                        renderDetails(result);
+                    } catch (error) {
+                        content.replaceChildren();
+                        const alert = document.createElement('div');
+                        alert.className = 'alert alert-danger mb-0';
+                        alert.textContent = error.message || 'Không thể tải chi tiết sử dụng.';
+                        content.appendChild(alert);
+                    }
+                });
+            });
+
+            const startInput = document.getElementById('start-date');
+            const endInput = document.getElementById('end-date');
+            startInput.addEventListener('change', () => {
+                if (!startInput.value) return;
+                const next = new Date(`${startInput.value}T00:00:00`);
+                next.setDate(next.getDate() + 1);
+                const nextValue = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+                endInput.min = nextValue;
+                if (!endInput.value || endInput.value <= startInput.value) endInput.value = nextValue;
+            });
+        })();
+    </script>
 }

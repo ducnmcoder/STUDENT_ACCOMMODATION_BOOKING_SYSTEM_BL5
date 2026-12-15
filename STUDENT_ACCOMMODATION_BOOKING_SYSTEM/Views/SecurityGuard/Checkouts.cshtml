@@ -114,8 +114,8 @@
                                     <th>Sinh viên</th>
                                     <th>Mã SV</th>
                                     <th>Phòng</th>
-                                    <th>Bắt đầu (UTC+7)</th>
-                                    <th>Kết thúc (UTC+7)</th>
+                                    <th>Bắt đầu (giờ hệ thống)</th>
+                                    <th>Kết thúc (giờ hệ thống)</th>
                                     <th>Check-in</th>
                                     <th>Thao tác</th>
                                 </tr>
@@ -134,11 +134,11 @@
                                         <td>@booking.RoomCode</td>
 
                                         <td>
-                                            @booking.StartAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")
+                                            @SystemTime.ToMachineLocal(booking.StartAt).ToString("dd/MM/yyyy HH:mm")
                                         </td>
 
                                         <td>
-                                            @booking.EndAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")
+                                            @SystemTime.ToMachineLocal(booking.EndAt).ToString("dd/MM/yyyy HH:mm")
                                         </td>
 
                                         <td>
