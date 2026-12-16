@@ -1,5 +1,6 @@
 (() => {
     const searchForm = document.getElementById('room-search');
+    const canBook = searchForm.dataset.canBook === 'true';
     const dateInput = document.getElementById('booking-date');
     const message = document.getElementById('search-message');
     const allRooms = document.getElementById('all-rooms');
@@ -179,6 +180,7 @@
                 addText(card, 'p', `${available.slots.filter(slot => slot.isAvailable).length}/5 slot còn trống`, 'available-times');
                 const button = addText(card, 'button', 'Đặt phòng này →', 'primary-button room-book-button');
                 button.type = 'button';
+                button.disabled = !canBook;
                 button.addEventListener('click', () => chooseRoom(room.id, room.code));
                 results.appendChild(card);
             }

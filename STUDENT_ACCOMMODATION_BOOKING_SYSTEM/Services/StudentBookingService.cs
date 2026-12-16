@@ -199,6 +199,9 @@ public sealed class StudentBookingService(
                   AND ai.payos_verified_at IS NULL
             ) SET @monthlyScore = 0;
 
+            IF @monthlyScore <= 0
+                THROW 51023, 'Current reputation must be greater than zero to book.', 1;
+
             IF @monthlyScore < @threshold
                 THROW 51007, 'Monthly reputation is below booking threshold.', 1;
 

@@ -49,7 +49,7 @@ public sealed class StudentRoomsController(
             TempData["Success"] = $"Đã đặt phòng thành công. Mã đặt phòng: {bookingId}.";
             return RedirectToAction(nameof(MyBookings));
         }
-        catch (SqlException exception) when (exception.Number is >= 51003 and <= 51008 or 51019 or 51020 or 51021 or 51022)
+        catch (SqlException exception) when (exception.Number is >= 51003 and <= 51008 or 51019 or 51020 or 51021 or 51022 or 51023)
         {
             TempData["Error"] = exception.Number switch
             {
@@ -57,6 +57,7 @@ public sealed class StudentRoomsController(
                 51005 => "Tài khoản sinh viên không còn đủ điều kiện đặt phòng.",
                 51006 => "Phòng này hiện không khả dụng.",
                 51007 => "Điểm uy tín tháng này thấp hơn mức cho phép đặt phòng.",
+                51023 => "Điểm uy tín hiện tại bằng 0 hoặc thấp hơn nên bạn chưa thể đặt phòng.",
                 51008 => "Khung giờ này vừa được đặt. Vui lòng tìm phòng trống khác.",
                 51019 => "Chỉ có thể đặt phòng trong tương lai.",
                 51020 => "Lịch đặt phải nằm trong một ngày theo giờ Việt Nam.",

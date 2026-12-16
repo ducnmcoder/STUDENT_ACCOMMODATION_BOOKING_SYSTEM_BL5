@@ -12,7 +12,11 @@ public sealed record BookingItem(long Id, string RoomCode, string Building, shor
     bool CanCancel);
 
 public sealed record BookingEligibility(string EnrollmentStatus, int? Score,
-    int? Threshold, int? WeeklyLimit, int BookingsThisWeek, bool HasActivePolicy);
+    int? Threshold, int? WeeklyLimit, int BookingsThisWeek, bool HasActivePolicy)
+{
+    public bool CanBook => HasActivePolicy && EnrollmentStatus == "ENROLLED" && Score is > 0 &&
+        Threshold.HasValue && Score >= Threshold && WeeklyLimit.HasValue && BookingsThisWeek < WeeklyLimit;
+}
 
 public sealed class RoomsViewModel
 {
