@@ -119,6 +119,9 @@
                                             }
                                             else
                                             {
+                                                <span class="badge bg-warning text-dark pending-late-badge @(TimeProvider.GetUtcNow().UtcDateTime > booking.StartAt.AddMinutes(10) ? "" : "d-none")"
+                                                      data-late-start="@DateTime.SpecifyKind(booking.StartAt, DateTimeKind.Utc).ToString("O")"
+                                                      data-late-end="@DateTime.SpecifyKind(booking.EndAt, DateTimeKind.Utc).ToString("O")">LATE</span>
                                                 <form class="checkin-form"
                                                       action="@($"/api/security-guard/bookings/{booking.BookingId}/check-in")"
                                                       method="post">
@@ -144,6 +147,16 @@
     <script src="~/js/guard-dialog.js" asp-append-version="true"></script>
 
     <script>
+        function refreshPendingLateBadges() {
+            const now = Date.now();
+            document.querySelectorAll('.pending-late-badge').forEach(badge => {
+                const start = new Date(badge.dataset.lateStart).getTime();
+                const end = new Date(badge.dataset.lateEnd).getTime();
+                badge.classList.toggle('d-none', !(now > start + 10 * 60 * 1000 && now < end));
+            });
+        }
+        refreshPendingLateBadges();
+        setInterval(refreshPendingLateBadges, 1000);
         GuardDialog.bindPostForms(
         ".checkin-form",
         "Xác nhận check-in cho booking này?",

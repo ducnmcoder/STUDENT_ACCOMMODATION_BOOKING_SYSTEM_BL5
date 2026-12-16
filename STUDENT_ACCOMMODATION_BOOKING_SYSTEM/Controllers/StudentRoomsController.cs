@@ -89,7 +89,7 @@ public sealed class StudentRoomsController(
         try
         {
             await bookings.CancelAsync(StudentId(), input);
-            TempData["Success"] = "Đã hủy đặt phòng.";
+            TempData["Success"] = "Đã hủy đặt phòng. Lượt đặt này không còn tính vào giới hạn lượt của tuần tạo yêu cầu.";
         }
         catch (SqlException exception) when (exception.Number == 51009)
         {

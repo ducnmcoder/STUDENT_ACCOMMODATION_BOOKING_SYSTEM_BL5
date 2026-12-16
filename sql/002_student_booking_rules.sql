@@ -64,13 +64,15 @@ BEGIN
         LEFT JOIN dbo.REPUTATION_EVENT e ON e.weekly_reputation_id=w.weekly_reputation_id
             AND e.occurred_at >= @monthStartUtc AND e.occurred_at < @monthEndUtc
         WHERE w.student_id=@student_id;
+        IF @monthlyScore <= 0
+            THROW 51023, 'Current reputation must be greater than zero to book.', 1;
         IF @monthlyScore < @threshold
             THROW 51007, 'Monthly reputation is below booking threshold.', 1;
 
         SELECT @used=COUNT_BIG(*)
         FROM dbo.BOOKING WITH (UPDLOCK, HOLDLOCK, INDEX(IX_BOOKING_student_created))
         WHERE student_id=@student_id AND created_at >= @weekStartUtc AND created_at < @weekEndUtc
-            AND booking_status <> 'REJECTED';
+            AND booking_status NOT IN ('REJECTED', 'CANCELLED');
         IF @used >= @weeklyLimit THROW 51021, 'Weekly booking limit reached.', 1;
 
         IF EXISTS (SELECT 1 FROM dbo.BOOKING WITH (UPDLOCK, HOLDLOCK, INDEX(IX_BOOKING_room_time))

@@ -91,13 +91,13 @@ public sealed class GuardBookingRepository(IConfiguration configuration, TimePro
             b.booking_id,
             @guardId,
             CASE
-                WHEN @now <= b.start_at THEN 'ON_TIME'
+                WHEN @now <= DATEADD(MINUTE, 10, b.start_at) THEN 'ON_TIME'
                 ELSE 'LATE'
             END,
             @now,
             @now,
             CASE
-                WHEN @now <= b.start_at THEN 0
+                WHEN @now <= DATEADD(MINUTE, 10, b.start_at) THEN 0
                 ELSE (DATEDIFF(SECOND, b.start_at, @now) + 59) / 60
             END
         FROM dbo.BOOKING b
@@ -115,41 +115,18 @@ public sealed class GuardBookingRepository(IConfiguration configuration, TimePro
 
         DECLARE @attendanceId bigint;
         DECLARE @lateMinutes int;
-        DECLARE @occurredAt datetime2(0);
 
         SELECT
             @attendanceId = attendance_id,
-            @lateMinutes = late_minutes,
-            @occurredAt = actual_checkin_at
+            @lateMinutes = late_minutes
         FROM @created;
 
-        IF @attendanceId IS NOT NULL AND @lateMinutes > 15
+        IF @attendanceId IS NOT NULL AND @lateMinutes > 10
         BEGIN
-            DECLARE @policyId int;
-            DECLARE @penaltyDelta int;
-
-            SELECT TOP (1)
-                @policyId = policy_id,
-                @penaltyDelta = CASE
-                    WHEN @lateMinutes > 30 THEN checkin_over30m_delta
-                    WHEN @lateMinutes > 15 THEN checkin_15m_delta
-                    ELSE 0
-                END
-            FROM dbo.POLICY
-            WHERE effective_from <= @occurredAt
-              AND (effective_to IS NULL OR effective_to > @occurredAt)
-            ORDER BY effective_from DESC, policy_id DESC;
-
-            IF @policyId IS NULL
-                THROW 51016, 'No policy effective at the event time.', 1;
-
-            IF @penaltyDelta <> 0
-            BEGIN
-                EXEC dbo.usp_RecordPenalty
-                    @source_type = 'ATTENDANCE',
-                    @source_id = @attendanceId,
-                    @actor_account_id = @guardId;
-            END
+            EXEC dbo.usp_RecordPenalty
+                @source_type = 'ATTENDANCE',
+                @source_id = @attendanceId,
+                @actor_account_id = @guardId;
         END
 
         COMMIT TRANSACTION;

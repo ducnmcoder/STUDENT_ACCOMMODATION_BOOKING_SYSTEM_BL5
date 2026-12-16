@@ -97,7 +97,8 @@ public sealed class StudentBookingService(
                            select (int?)e.ScoreDelta).SumAsync() ?? 0;
         var hasUnpaidCompensation = await compensation.HasUnpaidAsync(studentId);
         var used = await db.Bookings.AsNoTracking().CountAsync(b => b.StudentId == studentId &&
-            b.CreatedAt >= weekStart && b.CreatedAt < weekStart.AddDays(7) && b.Status != "REJECTED");
+            b.CreatedAt >= weekStart && b.CreatedAt < weekStart.AddDays(7) &&
+            b.Status != "REJECTED" && b.Status != "CANCELLED");
         return new BookingEligibility(enrollment,
             policy is null ? null : hasUnpaidCompensation ? 0 : policy.MonthlyInitialScore + delta,
             policy?.BookingBlockBelow, policy?.WeeklyBookingLimit, used, policy is not null);
@@ -210,7 +211,7 @@ public sealed class StudentBookingService(
             WHERE student_id = @student_id
               AND created_at >= @week_start
               AND created_at < DATEADD(DAY, 7, @week_start)
-              AND booking_status <> 'REJECTED';
+              AND booking_status NOT IN ('REJECTED', 'CANCELLED');
 
             IF @used >= @weeklyLimit
                 THROW 51021, 'Weekly booking limit reached.', 1;
