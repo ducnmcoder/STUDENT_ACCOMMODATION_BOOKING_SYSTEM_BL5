@@ -438,3 +438,13 @@ C:\Users\vuan1\AppData\Local\Temp\sabs-facilities-probe\out\STUDENT_ACCOMMODATIO
 C:\Users\vuan1\AppData\Local\Temp\sabs-facilities-probe\out\STUDENT_ACCOMMODATION_BOOKING_SYSTEM.runtimeconfig.json
 C:\Users\vuan1\AppData\Local\Temp\sabs-facilities-probe\out\STUDENT_ACCOMMODATION_BOOKING_SYSTEM.dll
 C:\Users\vuan1\AppData\Local\Temp\sabs-facilities-probe\out\STUDENT_ACCOMMODATION_BOOKING_SYSTEM.pdb
+C:\Users\vuan1\AppData\Local\Temp\sabs-quote-min-build\appsettings.Development.json
+C:\Users\vuan1\AppData\Local\Temp\sabs-quote-min-build\appsettings.json
+C:\Users\vuan1\AppData\Local\Temp\sabs-quote-min-build\libman.json
+C:\Users\vuan1\AppData\Local\Temp\sabs-quote-min-build\STUDENT_ACCOMMODATION_BOOKING_SYSTEM.staticwebassets.runtime.json
+C:\Users\vuan1\AppData\Local\Temp\sabs-quote-min-build\STUDENT_ACCOMMODATION_BOOKING_SYSTEM.staticwebassets.endpoints.json
+C:\Users\vuan1\AppData\Local\Temp\sabs-quote-min-build\STUDENT_ACCOMMODATION_BOOKING_SYSTEM.deps.json
+C:\Users\vuan1\AppData\Local\Temp\sabs-quote-min-build\STUDENT_ACCOMMODATION_BOOKING_SYSTEM.runtimeconfig.json
+C:\Users\vuan1\AppData\Local\Temp\sabs-quote-min-build\STUDENT_ACCOMMODATION_BOOKING_SYSTEM.dll
+C:\Users\vuan1\AppData\Local\Temp\sabs-quote-min-build\STUDENT_ACCOMMODATION_BOOKING_SYSTEM.pdb
+C:\Semester7\PRN222\BL5\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\obj\Debug\net8.0\staticwebassets.upToDateCheck.txt

@@ -9,8 +9,8 @@ public sealed class FacilityCompensationQuoteRepository(IConfiguration configura
 
     public async Task QuoteAsync(long incidentId, int staffId, long amount, string? note)
     {
-        if (amount is < 1 or > 2_000_000_000)
-            throw new InvalidOperationException("Số tiền đền bù phải là số nguyên VND từ 1 đến 2 tỷ.");
+        if (amount is < 10_000 or > 2_000_000_000)
+            throw new InvalidOperationException("Số tiền đền bù phải là số nguyên VND từ 10.000đ đến 2 tỷ đồng.");
         if (string.IsNullOrWhiteSpace(note) || note.Length > 300)
             throw new InvalidOperationException("Vui lòng ghi căn cứ định giá, tối đa 300 ký tự.");
 
