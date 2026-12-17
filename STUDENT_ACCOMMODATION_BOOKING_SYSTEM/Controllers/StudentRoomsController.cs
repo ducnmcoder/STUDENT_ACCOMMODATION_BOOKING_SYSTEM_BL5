@@ -27,7 +27,19 @@ public sealed class StudentRoomsController(
     }
 
     [HttpGet("student/bookings")]
-    public async Task<IActionResult> MyBookings() => View(await bookings.GetBookingsAsync(StudentId()));
+    public async Task<IActionResult> MyBookings(string? status, DateOnly? date)
+    {
+        var allowedStatuses = new[] { "APPROVED", "COMPLETED", "CANCELLED" };
+        status = status?.Trim().ToUpperInvariant();
+        if (!allowedStatuses.Contains(status)) status = null;
+        var selectedDate = date ?? DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+        return View(new MyBookingsViewModel
+        {
+            Status = status,
+            Date = selectedDate,
+            Bookings = await bookings.GetBookingsAsync(StudentId(), status, selectedDate)
+        });
+    }
 
     [HttpPost("student/bookings")]
     public async Task<IActionResult> Book(BookRoomInput input)
@@ -47,7 +59,10 @@ public sealed class StudentRoomsController(
         {
             var bookingId = await bookings.BookAsync(StudentId(), input);
             TempData["Success"] = $"Đã đặt phòng thành công. Mã đặt phòng: {bookingId}.";
-            return RedirectToAction(nameof(MyBookings));
+            return RedirectToAction(nameof(MyBookings), new
+            {
+                date = DateOnly.FromDateTime(input.StartAt.Value.LocalDateTime)
+            });
         }
         catch (SqlException exception) when (exception.Number is >= 51003 and <= 51008 or 51019 or 51020 or 51021 or 51022 or 51023)
         {
@@ -79,12 +94,13 @@ public sealed class StudentRoomsController(
     }
 
     [HttpPost("student/bookings/cancel")]
-    public async Task<IActionResult> Cancel(CancelBookingInput input)
+    public async Task<IActionResult> Cancel(CancelBookingInput input, string? status, DateOnly? date)
     {
+        var filter = new { status, date };
         if (!ModelState.IsValid)
         {
             TempData["Error"] = "Yêu cầu hủy đặt phòng không hợp lệ.";
-            return RedirectToAction(nameof(MyBookings));
+            return RedirectToAction(nameof(MyBookings), filter);
         }
         try
         {
@@ -100,7 +116,7 @@ public sealed class StudentRoomsController(
             logger.LogError(exception, "Không thể hủy đặt phòng {BookingId} cho sinh viên {StudentId}", input.BookingId, StudentId());
             TempData["Error"] = "Không thể hủy đặt phòng lúc này. Vui lòng thử lại.";
         }
-        return RedirectToAction(nameof(MyBookings));
+        return RedirectToAction(nameof(MyBookings), filter);
     }
 
     private int StudentId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

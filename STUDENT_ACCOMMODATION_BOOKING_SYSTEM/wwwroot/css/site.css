@@ -824,10 +824,16 @@ h3 {
 .booking-slot:disabled small { color:#87949e; }
 .booking-slot:focus-visible { outline:3px solid #168b72; outline-offset:2px; }
 .available-times { color:#187d66 !important; }
+.booking-filter { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto; gap:14px; align-items:end; margin-bottom:22px; }
+.booking-filter-actions { display:flex; align-items:center; gap:12px; min-height:48px; }
+.booking-filter-actions .primary-button { min-height:48px; white-space:nowrap; }
+.booking-filter-reset { color:#317b70; font-size:.85rem; font-weight:700; white-space:nowrap; }
+.booking-filter-count { margin:0 0 14px; color:#697b89; font-size:.85rem; }
+.booking-filter-empty { margin:0; color:#697b89; }
 .booking-list { display:grid; gap:15px; }
 .booking-card { display:flex; justify-content:space-between; gap:24px; }
 .booking-card-main { min-width:0; flex:1; }
 .cancel-form { display:grid; align-content:center; gap:8px; width:min(100%,240px); }
 .cancel-form label { font-size:.8rem; font-weight:700; }
 @media(max-width:900px) { .room-search-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:560px) { .room-search-grid { grid-template-columns:1fr; }.booking-card { flex-direction:column; }.cancel-form { width:100%; } }
+@media(max-width:560px) { .room-search-grid,.booking-filter { grid-template-columns:1fr; }.booking-card { flex-direction:column; }.cancel-form { width:100%; } }

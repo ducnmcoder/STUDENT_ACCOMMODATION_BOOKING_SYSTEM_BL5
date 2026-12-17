@@ -5,7 +5,10 @@ using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models;
 
 namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Services;
 
-public sealed class IncidentPaymentService(PayOsGateway gateway, IncidentPaymentRepository orders)
+public sealed class IncidentPaymentService(
+    PayOsGateway gateway,
+    IncidentPaymentRepository orders,
+    ILogger<IncidentPaymentService> logger)
 {
     public bool IsConfigured => gateway.IsConfigured;
 
@@ -20,32 +23,21 @@ public sealed class IncidentPaymentService(PayOsGateway gateway, IncidentPayment
             {
                 var link = await gateway.CreateAsync(order.OrderCode, order.Amount, incidentId);
                 if (link.OrderCode != order.OrderCode || link.Amount != order.Amount ||
+                    link.Status != PaymentLinkStatus.Pending ||
                     string.IsNullOrWhiteSpace(link.PaymentLinkId) ||
-                    string.IsNullOrWhiteSpace(link.CheckoutUrl))
+                    string.IsNullOrWhiteSpace(link.CheckoutUrl) ||
+                    string.IsNullOrWhiteSpace(link.QrCode))
                     throw new InvalidOperationException("payOS trả về thông tin đơn hàng không khớp.");
                 await orders.SaveLinkAsync(order.OrderCode, link.PaymentLinkId,
                     link.CheckoutUrl, link.QrCode);
             }
-            catch
+            catch (Exception exception)
             {
-                // The create request may have succeeded before the response was lost.
-                // Recover by the same order code; never create a second charge here.
-                try
-                {
-                    var existing = await gateway.GetAsync(order.OrderCode);
-                    if (existing.OrderCode == order.OrderCode && existing.Amount == order.Amount &&
-                        !string.IsNullOrWhiteSpace(existing.Id))
-                    {
-                        await orders.SaveLinkAsync(order.OrderCode, existing.Id,
-                            $"https://pay.payos.vn/web/{existing.Id}", null);
-                        await ReconcileAsync(order);
-                    }
-                    else throw;
-                }
-                catch
-                {
-                    throw new InvalidOperationException("Chưa tạo được mã thanh toán payOS. Vui lòng thử lại.");
-                }
+                // An order code may belong to an older payment in this payOS channel.
+                // Without the link ID returned by this create request, it is unsafe to recover by code.
+                logger.LogWarning(exception, "Không thể tạo link payOS cho mã đơn {OrderCode}", order.OrderCode);
+                await orders.SetStatusAsync(order.OrderCode, "FAILED");
+                throw new InvalidOperationException("Chưa tạo được mã thanh toán payOS. Vui lòng thử lại.");
             }
         }
         return (await orders.GetForStudentAsync(studentId, incidentId))!;
@@ -54,7 +46,8 @@ public sealed class IncidentPaymentService(PayOsGateway gateway, IncidentPayment
     public async Task<IncidentPaymentOrder?> ReconcileForStudentAsync(int studentId, long incidentId)
     {
         var order = await orders.GetForStudentAsync(studentId, incidentId);
-        if (order is null || order.Status == "PAID" || !IsConfigured) return order;
+        if (order is null || order.Status != "PENDING" ||
+            string.IsNullOrWhiteSpace(order.PaymentLinkId) || !IsConfigured) return order;
         await ReconcileAsync(order);
         return await orders.GetForStudentAsync(studentId, incidentId);
     }
@@ -63,19 +56,16 @@ public sealed class IncidentPaymentService(PayOsGateway gateway, IncidentPayment
     {
         if (!IsConfigured) return;
         var order = await orders.GetByCodeAsync(orderCode);
-        if (order is not null && order.Status is ("CREATING" or "PENDING")) await ReconcileAsync(order);
+        if (order is { Status: "PENDING", PaymentLinkId: not null }) await ReconcileAsync(order);
     }
 
     private async Task ReconcileAsync(IncidentPaymentOrder order)
     {
         var remote = await gateway.GetAsync(order.OrderCode);
-        if (remote.OrderCode != order.OrderCode || remote.Amount != order.Amount ||
-            (order.PaymentLinkId is not null && remote.Id != order.PaymentLinkId))
+        if (string.IsNullOrWhiteSpace(order.PaymentLinkId) ||
+            remote.OrderCode != order.OrderCode || remote.Amount != order.Amount ||
+            remote.Id != order.PaymentLinkId)
             throw new InvalidOperationException("Thông tin giao dịch payOS không khớp.");
-
-        if (order.Status == "CREATING" && !string.IsNullOrWhiteSpace(remote.Id))
-            await orders.SaveLinkAsync(order.OrderCode, remote.Id,
-                $"https://pay.payos.vn/web/{remote.Id}", null);
 
         if (remote.Status == PaymentLinkStatus.Paid && remote.AmountPaid >= order.Amount)
             await orders.MarkPaidAsync(order.OrderCode, order.Amount, remote.Id);
@@ -94,7 +84,9 @@ public sealed class IncidentPaymentService(PayOsGateway gateway, IncidentPayment
         var verified = await gateway.VerifyWebhookAsync(rawBody);
         if (verified.Code != "00" || verified.Currency != "VND") return false;
         var order = await orders.GetByCodeAsync(verified.OrderCode);
-        if (order is null) return false; // payOS sample webhook or another merchant order
+        if (order is null || order.Status != "PENDING" ||
+            string.IsNullOrWhiteSpace(order.PaymentLinkId) ||
+            order.PaymentLinkId != verified.PaymentLinkId) return false;
         if (verified.Amount != order.Amount) return false;
         return await orders.MarkPaidAsync(order.OrderCode, verified.Amount, verified.PaymentLinkId);
     }

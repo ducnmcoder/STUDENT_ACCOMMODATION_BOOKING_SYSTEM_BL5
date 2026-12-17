@@ -65,7 +65,7 @@
                         <td><strong>@item.FullName</strong><small class="d-block text-muted">@item.StudentCode</small></td>
                         <td>@item.WeekStart.ToString("dd/MM/yyyy")</td>
                         <td>@item.EventType</td>
-                        <td><span class="badge @(item.ScoreDelta < 0 ? "bg-danger" : "bg-success")">@(item.ScoreDelta > 0 ? "+" : "")@item.ScoreDelta</span></td>
+                        <td><span class="badge @(item.ScoreDelta < 0 ? "bg-danger" : item.ScoreDelta > 0 ? "bg-success" : "bg-secondary")">@(item.ScoreDelta > 0 ? "+" : "")@item.ScoreDelta</span></td>
                         <td>@item.ReasonCode</td>
                         <td>@(item.Notes ?? "—")</td>
                     </tr>

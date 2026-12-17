@@ -1,5 +1,6 @@
 ﻿
 using Microsoft.Data.SqlClient;
+using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Helpers;
 using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models;
 
 namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Data;
@@ -59,7 +60,7 @@ public class GuardInspectionRepository
             result.Add(new GuardInspectionBooking
             {
                 BookingId = reader.GetInt64(0),
-                StudentName = reader.GetString(1),
+                StudentName = TextHelper.FixEncoding(reader.GetString(1)),
                 RoomCode = reader.GetString(2),
                 BookingStatus = reader.GetString(3),
                 HasIn = reader.GetBoolean(4),
@@ -116,7 +117,7 @@ public class GuardInspectionRepository
                 return null;
 
             roomId = reader.GetInt32(0);
-            model.StudentName = reader.GetString(1);
+            model.StudentName = TextHelper.FixEncoding(reader.GetString(1));
             model.RoomCode = reader.GetString(2);
         }
 
@@ -138,8 +139,8 @@ public class GuardInspectionRepository
             {
                 AssetId = assetReader.GetInt64(0),
                 AssetTag = assetReader.GetString(1),
-                AssetName = assetReader.GetString(2),
-                RegisteredCondition = assetReader.GetString(3)
+                AssetName = TextHelper.FixEncoding(assetReader.GetString(2)),
+                RegisteredCondition = TextHelper.FixEncoding(assetReader.GetString(3))
             });
         }
 

@@ -4,7 +4,10 @@ using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models;
 
 namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Data;
 
-public sealed class RoomRepository(IConfiguration configuration, TimeProvider timeProvider)
+public sealed class RoomRepository(
+    IConfiguration configuration,
+    TimeProvider timeProvider,
+    AutomaticBookingCancellationService autoCancellation)
 {
     private readonly string _connectionString = configuration.GetConnectionString("AccommodationDb")
         ?? throw new InvalidOperationException("Thiếu ConnectionStrings:AccommodationDb.");
@@ -360,7 +363,8 @@ public sealed class RoomRepository(IConfiguration configuration, TimeProvider ti
                           AND unpaid.review_status = 'CONFIRMED'
                           AND unpaid.payos_verified_at IS NULL
                     ) THEN 0
-                    ELSE policy.monthly_initial_score + monthly_score.delta
+                    ELSE CASE WHEN policy.monthly_initial_score + monthly_score.delta > 0
+                        THEN policy.monthly_initial_score + monthly_score.delta ELSE 0 END
                 END AS CurrentReputationScore,
                 CASE
                     WHEN penalty.event_id IS NOT NULL THEN ABS(penalty.score_delta)
@@ -572,6 +576,12 @@ public sealed class RoomRepository(IConfiguration configuration, TimeProvider ti
                 IF @policyId IS NULL
                     THROW 51016, 'No policy effective at the review time.', 1;
 
+                -- Serialize every penalty for this student before reading the monthly balance.
+                DECLARE @lockedStudentId int;
+                SELECT @lockedStudentId = account_id
+                FROM dbo.STUDENT WITH (UPDLOCK, HOLDLOCK)
+                WHERE account_id = @studentId;
+
                 SELECT @currentScore = @monthlyInitialScore + COALESCE(SUM(e.score_delta), 0)
                 FROM dbo.REPUTATION_EVENT e
                 INNER JOIN dbo.WEEKLY_REPUTATION wr
@@ -595,16 +605,16 @@ public sealed class RoomRepository(IConfiguration configuration, TimeProvider ti
                         (student_id, week_start, opening_score, current_score, booking_blocked, updated_at)
                     VALUES
                         (@studentId, @weekStart, @weeklyInitialScore,
-                         @currentScore - @deductedPoints,
-                         CASE WHEN @currentScore - @deductedPoints < 0 THEN 1 ELSE 0 END,
+                         CASE WHEN @currentScore - @deductedPoints > 0 THEN @currentScore - @deductedPoints ELSE 0 END,
+                         0,
                          @now);
                     SET @weeklyReputationId = CONVERT(bigint, SCOPE_IDENTITY());
                 END
                 ELSE
                 BEGIN
                     UPDATE dbo.WEEKLY_REPUTATION
-                    SET current_score = @currentScore - @deductedPoints,
-                        booking_blocked = CASE WHEN @currentScore - @deductedPoints < 0 THEN 1 ELSE 0 END,
+                    SET current_score = CASE WHEN @currentScore - @deductedPoints > 0 THEN @currentScore - @deductedPoints ELSE 0 END,
+                        booking_blocked = 0,
                         updated_at = @now
                     WHERE weekly_reputation_id = @weeklyReputationId;
                 END;
@@ -636,7 +646,9 @@ public sealed class RoomRepository(IConfiguration configuration, TimeProvider ti
         command.Parameters.AddWithValue("@weekStart", weekStart);
         command.Parameters.AddWithValue("@notes", (object?)adminNotes ?? DBNull.Value);
 
-        return Convert.ToInt32(await command.ExecuteScalarAsync());
+        var deductedPoints = Convert.ToInt32(await command.ExecuteScalarAsync());
+        if (decision == "CONFIRMED") await autoCancellation.CancelSafelyAsync();
+        return deductedPoints;
     }
 
     public async Task<List<BookingUsageDetail>> GetUsageDetailsAsync(
@@ -673,7 +685,8 @@ public sealed class RoomRepository(IConfiguration configuration, TimeProvider ti
                 CASE
                     WHEN policy.policy_id IS NULL THEN NULL
                     WHEN unpaid.has_unpaid = 1 THEN 0
-                    ELSE policy.monthly_initial_score + reputation.monthly_delta
+                    ELSE CASE WHEN policy.monthly_initial_score + reputation.monthly_delta > 0
+                        THEN policy.monthly_initial_score + reputation.monthly_delta ELSE 0 END
                 END AS current_reputation_score,
                 CASE
                     WHEN policy.policy_id IS NULL THEN NULL

@@ -1,11 +1,13 @@
 using Microsoft.Data.SqlClient;
+using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Helpers;
 
 namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Data;
 
 public sealed class NoShowService(
     IConfiguration configuration,
     ILogger<NoShowService> logger,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    AutomaticBookingCancellationService autoCancellation)
 {
     private readonly string _connectionString = configuration.GetConnectionString("AccommodationDb")
         ?? throw new InvalidOperationException("Thiếu ConnectionStrings:AccommodationDb.");
@@ -15,6 +17,7 @@ public sealed class NoShowService(
         await using var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync(cancellationToken);
         await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
+        var ids = new List<long>();
         try
         {
             // Lock each eligible booking while inserting its unique attendance row.
@@ -36,8 +39,9 @@ public sealed class NoShowService(
                   AND NOT EXISTS(SELECT 1 FROM dbo.CHECKOUT c WHERE c.booking_id=b.booking_id);
                 SELECT attendance_id FROM @created;
                 """, connection, transaction);
-            command.Parameters.AddWithValue("@now", timeProvider.GetUtcNow().UtcDateTime);
-            var ids = new List<long>();
+            var now = timeProvider.GetUtcNow().UtcDateTime;
+            var (monthStart, monthEnd) = SystemTime.LocalMonthBoundsUtc(now);
+            command.Parameters.AddWithValue("@now", now);
             await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
                 while (await reader.ReadAsync(cancellationToken)) ids.Add(reader.GetInt64(0));
             foreach (var id in ids)
@@ -46,6 +50,8 @@ public sealed class NoShowService(
                 penalty.Parameters.AddWithValue("@source_type", "ATTENDANCE");
                 penalty.Parameters.AddWithValue("@source_id", id);
                 penalty.Parameters.AddWithValue("@actor_account_id", DBNull.Value);
+                penalty.Parameters.AddWithValue("@month_start", monthStart);
+                penalty.Parameters.AddWithValue("@month_end", monthEnd);
                 await penalty.ExecuteNonQueryAsync(cancellationToken);
             }
             await transaction.CommitAsync(cancellationToken);
@@ -56,6 +62,7 @@ public sealed class NoShowService(
             await transaction.RollbackAsync(cancellationToken);
             throw;
         }
+        if (ids.Count > 0) await autoCancellation.CancelSafelyAsync(cancellationToken);
     }
 }
 

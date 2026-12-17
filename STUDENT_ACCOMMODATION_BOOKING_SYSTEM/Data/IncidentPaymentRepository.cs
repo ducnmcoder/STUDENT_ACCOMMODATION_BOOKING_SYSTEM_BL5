@@ -1,4 +1,5 @@
 using Microsoft.Data.SqlClient;
+using System.Security.Cryptography;
 using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models;
 
 namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Data;
@@ -45,7 +46,7 @@ public sealed class IncidentPaymentRepository(IConfiguration configuration, Time
         }
 
         await using (var active = new SqlCommand("""
-            SELECT TOP (1) order_code, incident_id, student_id, amount, status,
+            SELECT TOP (1) payos_order_code, incident_id, student_id, amount, status,
                 payment_link_id, checkout_url, qr_payload, created_at, paid_at
             FROM dbo.INCIDENT_PAYMENT_ORDER WITH (UPDLOCK, HOLDLOCK)
             WHERE incident_id = @incidentId AND status IN ('CREATING','PENDING')
@@ -63,18 +64,21 @@ public sealed class IncidentPaymentRepository(IConfiguration configuration, Time
             }
         }
 
+        var payOsOrderCode = RandomNumberGenerator.GetInt32(10_000_000, 70_000_000) * 1000L
+            + RandomNumberGenerator.GetInt32(0, 1000);
         await using var insert = new SqlCommand("""
             INSERT dbo.INCIDENT_PAYMENT_ORDER
-                (incident_id, student_id, amount, status, created_at, updated_at)
-            OUTPUT INSERTED.order_code
+                (incident_id, student_id, amount, status, created_at, updated_at, payos_order_code)
+            OUTPUT INSERTED.payos_order_code
             SELECT ai.incident_id, @studentId, CONVERT(bigint, ai.compensation_amount),
-                   'CREATING', @now, @now
+                   'CREATING', @now, @now, @payOsOrderCode
             FROM dbo.ASSET_INCIDENT ai
             WHERE ai.incident_id = @incidentId AND ai.payos_verified_at IS NULL
             """, connection, transaction);
         insert.Parameters.AddWithValue("@incidentId", incidentId);
         insert.Parameters.AddWithValue("@studentId", studentId);
         insert.Parameters.AddWithValue("@now", now);
+        insert.Parameters.AddWithValue("@payOsOrderCode", payOsOrderCode);
         var orderCode = Convert.ToInt64(await insert.ExecuteScalarAsync());
         await transaction.CommitAsync();
         return new IncidentPaymentOrder(orderCode, incidentId, studentId,
@@ -86,7 +90,7 @@ public sealed class IncidentPaymentRepository(IConfiguration configuration, Time
         await using var connection = Connection();
         await connection.OpenAsync();
         await using var command = new SqlCommand("""
-            SELECT TOP (1) order_code, incident_id, student_id, amount, status,
+            SELECT TOP (1) payos_order_code, incident_id, student_id, amount, status,
                 payment_link_id, checkout_url, qr_payload, created_at, paid_at
             FROM dbo.INCIDENT_PAYMENT_ORDER
             WHERE incident_id=@incidentId AND student_id=@studentId
@@ -103,9 +107,9 @@ public sealed class IncidentPaymentRepository(IConfiguration configuration, Time
         await using var connection = Connection();
         await connection.OpenAsync();
         await using var command = new SqlCommand("""
-            SELECT order_code, incident_id, student_id, amount, status,
+            SELECT payos_order_code, incident_id, student_id, amount, status,
                 payment_link_id, checkout_url, qr_payload, created_at, paid_at
-            FROM dbo.INCIDENT_PAYMENT_ORDER WHERE order_code=@orderCode
+            FROM dbo.INCIDENT_PAYMENT_ORDER WHERE payos_order_code=@orderCode
             """, connection);
         command.Parameters.AddWithValue("@orderCode", orderCode);
         await using var reader = await command.ExecuteReaderAsync();
@@ -118,10 +122,10 @@ public sealed class IncidentPaymentRepository(IConfiguration configuration, Time
         await using var connection = Connection();
         await connection.OpenAsync();
         await using var command = new SqlCommand("""
-            SELECT TOP (@limit) order_code, incident_id, student_id, amount, status,
+            SELECT TOP (@limit) payos_order_code, incident_id, student_id, amount, status,
                 payment_link_id, checkout_url, qr_payload, created_at, paid_at
             FROM dbo.INCIDENT_PAYMENT_ORDER
-            WHERE status IN ('CREATING','PENDING')
+            WHERE status = 'PENDING' AND payment_link_id IS NOT NULL
             ORDER BY updated_at, order_code
             """, connection);
         command.Parameters.AddWithValue("@limit", Math.Clamp(limit, 1, 50));
@@ -140,7 +144,7 @@ public sealed class IncidentPaymentRepository(IConfiguration configuration, Time
                 qr_payload=COALESCE(@qrPayload, qr_payload),
                 status=CASE WHEN status='CREATING' THEN 'PENDING' ELSE status END,
                 updated_at=@now
-            WHERE order_code=@orderCode AND status IN ('CREATING','PENDING','PAID')
+            WHERE payos_order_code=@orderCode AND status IN ('CREATING','PENDING','PAID')
               AND (payment_link_id IS NULL OR payment_link_id=@paymentLinkId)
             """, connection);
         command.Parameters.AddWithValue("@orderCode", orderCode);
@@ -159,7 +163,7 @@ public sealed class IncidentPaymentRepository(IConfiguration configuration, Time
         await connection.OpenAsync();
         await using var command = new SqlCommand("""
             UPDATE dbo.INCIDENT_PAYMENT_ORDER SET status=@status, updated_at=@now
-            WHERE order_code=@orderCode AND status IN ('CREATING','PENDING')
+            WHERE payos_order_code=@orderCode AND status IN ('CREATING','PENDING')
             """, connection);
         command.Parameters.AddWithValue("@orderCode", orderCode);
         command.Parameters.AddWithValue("@status", status);
@@ -173,7 +177,7 @@ public sealed class IncidentPaymentRepository(IConfiguration configuration, Time
         await connection.OpenAsync();
         await using var command = new SqlCommand("""
             UPDATE dbo.INCIDENT_PAYMENT_ORDER SET updated_at=@now
-            WHERE order_code=@orderCode AND status='PENDING'
+            WHERE payos_order_code=@orderCode AND status='PENDING'
             """, connection);
         command.Parameters.AddWithValue("@orderCode", orderCode);
         command.Parameters.AddWithValue("@now", timeProvider.GetUtcNow().UtcDateTime);
@@ -188,10 +192,10 @@ public sealed class IncidentPaymentRepository(IConfiguration configuration, Time
         var now = timeProvider.GetUtcNow().UtcDateTime;
         IncidentPaymentOrder? order;
         await using (var lookup = new SqlCommand("""
-            SELECT order_code, incident_id, student_id, amount, status,
+            SELECT payos_order_code, incident_id, student_id, amount, status,
                 payment_link_id, checkout_url, qr_payload, created_at, paid_at
             FROM dbo.INCIDENT_PAYMENT_ORDER WITH (UPDLOCK, HOLDLOCK)
-            WHERE order_code=@orderCode
+            WHERE payos_order_code=@orderCode
             """, connection, transaction))
         {
             lookup.Parameters.AddWithValue("@orderCode", orderCode);
@@ -199,9 +203,10 @@ public sealed class IncidentPaymentRepository(IConfiguration configuration, Time
             order = await reader.ReadAsync() ? Read(reader) : null;
         }
         if (order is null || order.Amount != amount ||
-            (order.PaymentLinkId is not null && order.PaymentLinkId != paymentLinkId))
+            string.IsNullOrWhiteSpace(order.PaymentLinkId) || order.PaymentLinkId != paymentLinkId)
             return false;
         if (order.Status == "PAID") return true;
+        if (order.Status != "PENDING") return false;
 
         await using (var incident = new SqlCommand("""
             UPDATE dbo.ASSET_INCIDENT
@@ -220,7 +225,7 @@ public sealed class IncidentPaymentRepository(IConfiguration configuration, Time
             UPDATE dbo.INCIDENT_PAYMENT_ORDER
             SET status='PAID', paid_at=@now, updated_at=@now,
                 payment_link_id=COALESCE(payment_link_id,@paymentLinkId)
-            WHERE order_code=@orderCode
+            WHERE payos_order_code=@orderCode
             """, connection, transaction))
         {
             paid.Parameters.AddWithValue("@orderCode", orderCode);

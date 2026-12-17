@@ -32,11 +32,13 @@ builder.Services.AddScoped<IncidentPaymentRepository>();
 builder.Services.AddScoped<PayOsGateway>();
 builder.Services.AddScoped<IncidentPaymentService>();
 builder.Services.AddScoped<GuardBookingRepository>();
+builder.Services.AddScoped<AutomaticBookingCancellationService>();
 builder.Services.AddScoped<GuardInspectionRepository>();
 builder.Services.AddScoped<ReputationRepository>();
 builder.Services.AddScoped<NoShowService>();
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddHostedService<NoShowBackgroundService>();
+builder.Services.AddHostedService<AutomaticBookingCancellationBackgroundService>();
 builder.Services.AddHostedService<PayOsReconciliationBackgroundService>();
 builder.Services.AddSignalR();
 

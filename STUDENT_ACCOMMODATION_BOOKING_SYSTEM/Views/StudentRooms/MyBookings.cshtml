@@ -1,4 +1,4 @@
-@model IReadOnlyList<STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models.BookingItem>
+@model STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models.MyBookingsViewModel
 @{
     Layout = "_StudentLayout";
     ViewData["Title"] = "Đặt phòng của tôi";
@@ -7,22 +7,53 @@
 <header class="page-header"><div><div class="eyebrow dark">LỊCH CỦA BẠN</div><h1>Đặt phòng của tôi</h1><p>Chỉ hiển thị các lịch đặt gắn với tài khoản sinh viên đang đăng nhập. Thời gian theo đồng hồ của máy tính.</p></div></header>
 <section class="profile-card">
     <div class="card-heading"><span class="card-icon">01</span><div><h2>Lịch đặt phòng</h2><p>Có thể hủy lịch sắp tới nếu trạng thái còn chờ hoặc đã duyệt.</p></div></div>
-    @if (Model.Count == 0) {
-        <p>Bạn chưa có lịch đặt phòng. <a asp-controller="StudentRooms" asp-action="Index">Xem danh sách phòng</a></p>
+    <form asp-controller="StudentRooms" asp-action="MyBookings" method="get" class="booking-filter" aria-label="Lọc lịch đặt phòng">
+        <div class="field-group">
+            <label for="booking-status">Trạng thái</label>
+            <select id="booking-status" name="status" class="form-control">
+                <option value="">Tất cả trạng thái</option>
+                <option value="APPROVED" selected="@(Model.Status == "APPROVED")">Đã duyệt</option>
+                <option value="COMPLETED" selected="@(Model.Status == "COMPLETED")">Đã sử dụng</option>
+                <option value="CANCELLED" selected="@(Model.Status == "CANCELLED")">Đã hủy</option>
+            </select>
+        </div>
+        <div class="field-group">
+            <label for="booking-date">Ngày sử dụng</label>
+            <input id="booking-date" name="date" type="date" class="form-control" value="@Model.Date.ToString("yyyy-MM-dd")" required />
+        </div>
+        <div class="booking-filter-actions">
+            <button type="submit" class="primary-button">Lọc</button>
+            <a asp-controller="StudentRooms" asp-action="MyBookings" class="booking-filter-reset">Đặt lại</a>
+        </div>
+    </form>
+    @if (Model.Bookings.Count == 0) {
+        <p class="booking-filter-empty">Không có lịch đặt phòng trong ngày này với trạng thái đã chọn. <a asp-controller="StudentRooms" asp-action="Index">Xem danh sách phòng</a></p>
     } else {
+        <p class="booking-filter-count">Hiển thị @Model.Bookings.Count lịch đặt phòng</p>
         <div class="booking-list">
-        @foreach (var booking in Model) {
+        @foreach (var booking in Model.Bookings) {
+            var statusLabel = booking.Status switch {
+                "PENDING" => "Chờ duyệt",
+                "APPROVED" => "Đã duyệt",
+                "COMPLETED" => "Đã sử dụng",
+                "CANCELLED" => "Đã hủy",
+                "REJECTED" => "Bị từ chối",
+                _ => booking.Status
+            };
             <article class="booking-card">
                 <div class="booking-card-main">
-                    <div class="room-card-top"><strong>@booking.RoomCode</strong><span class="room-status @(booking.Status == "APPROVED" ? "available" : "")">@booking.Status</span></div>
+                    <div class="room-card-top"><strong>@booking.RoomCode</strong><span class="room-status @(booking.Status == "APPROVED" ? "available" : "")">@statusLabel</span></div>
                     <p>@booking.Building · Tầng @booking.Floor</p>
                     <p><strong>@SystemTime.ToMachineLocal(booking.StartAt).ToString("dd/MM/yyyy HH:mm")</strong> – <strong>@SystemTime.ToMachineLocal(booking.EndAt).ToString("dd/MM/yyyy HH:mm")</strong> (giờ hệ thống)</p>
                     @if (!string.IsNullOrWhiteSpace(booking.Purpose)) { <p>Mục đích: @booking.Purpose</p> }
+                    @if (booking.Status == "CANCELLED" && !string.IsNullOrWhiteSpace(booking.CancellationReason)) { <p>Lý do hủy: @booking.CancellationReason</p> }
                     <small>Mã đặt phòng #@booking.Id</small>
                 </div>
                 @if (booking.CanCancel) {
                     <form asp-controller="StudentRooms" asp-action="Cancel" method="post" class="cancel-form">
                         <input type="hidden" name="BookingId" value="@booking.Id" />
+                        <input type="hidden" name="status" value="@Model.Status" />
+                        <input type="hidden" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" />
                         <label for="reason-@booking.Id">Lý do hủy (tùy chọn)</label>
                         <input id="reason-@booking.Id" name="Reason" class="form-control" maxlength="300" />
                         <button type="submit" class="remove-item">Hủy đặt phòng</button>
@@ -33,3 +64,18 @@
         </div>
     }
 </section>
+@section Scripts {
+    <script>
+        document.querySelectorAll('.cancel-form').forEach(form => {
+            const bookingId = form.querySelector('[name="BookingId"]').value;
+            const reason = form.querySelector('[name="Reason"]');
+            const key = `booking-cancel-reason-${bookingId}`;
+            try {
+                reason.value = sessionStorage.getItem(key) ?? '';
+                reason.addEventListener('input', () => sessionStorage.setItem(key, reason.value));
+            } catch {
+                // Trang vẫn cho nhập lý do nếu trình duyệt không hỗ trợ lưu tạm.
+            }
+        });
+    </script>
+}

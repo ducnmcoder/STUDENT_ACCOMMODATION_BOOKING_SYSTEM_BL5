@@ -42,7 +42,9 @@ public sealed class ReputationRepository(IConfiguration configuration)
         await using var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync();
         await using (var command = new SqlCommand("""
-            SELECT wr.student_id,s.student_code,a.full_name,wr.week_start,wr.current_score,wr.booking_blocked
+            SELECT wr.student_id,s.student_code,a.full_name,wr.week_start,
+                   CASE WHEN wr.current_score > 0 THEN wr.current_score ELSE 0 END,
+                   wr.booking_blocked
             FROM dbo.WEEKLY_REPUTATION wr JOIN dbo.STUDENT s ON s.account_id=wr.student_id
             JOIN dbo.ACCOUNT a ON a.account_id=s.account_id ORDER BY wr.week_start DESC,a.full_name
             """, connection))

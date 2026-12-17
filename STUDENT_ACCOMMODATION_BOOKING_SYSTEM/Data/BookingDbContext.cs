@@ -7,6 +7,7 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
     public DbSet<StudentRoomRecord> Rooms => Set<StudentRoomRecord>();
     public DbSet<StudentRoomAssetRecord> RoomAssets => Set<StudentRoomAssetRecord>();
     public DbSet<StudentBookingRecord> Bookings => Set<StudentBookingRecord>();
+    public DbSet<StudentCancellationRecord> Cancellations => Set<StudentCancellationRecord>();
     public DbSet<StudentRecord> Students => Set<StudentRecord>();
     public DbSet<BookingPolicyRecord> Policies => Set<BookingPolicyRecord>();
     public DbSet<WeeklyReputationRecord> WeeklyReputations => Set<WeeklyReputationRecord>();
@@ -41,6 +42,12 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
             e.Property(x => x.Status).HasColumnName("booking_status");
             e.Property(x => x.Purpose).HasColumnName("purpose");
             e.Property(x => x.CreatedAt).HasColumnName("created_at");
+        });
+        model.Entity<StudentCancellationRecord>(e => {
+            e.ToTable("CANCELLATION", "dbo"); e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("cancellation_id");
+            e.Property(x => x.BookingId).HasColumnName("booking_id");
+            e.Property(x => x.Reason).HasColumnName("reason");
         });
         model.Entity<StudentRecord>(e => {
             e.ToTable("STUDENT", "dbo"); e.HasKey(x => x.AccountId);
@@ -102,6 +109,13 @@ public sealed class StudentBookingRecord
     public string Status { get; set; } = "";
     public string? Purpose { get; set; }
     public DateTime CreatedAt { get; set; }
+}
+
+public sealed class StudentCancellationRecord
+{
+    public long Id { get; set; }
+    public long BookingId { get; set; }
+    public string? Reason { get; set; }
 }
 
 public sealed class StudentRecord

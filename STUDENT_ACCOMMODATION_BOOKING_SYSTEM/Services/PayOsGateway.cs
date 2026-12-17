@@ -6,6 +6,19 @@ namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Services;
 
 public sealed class PayOsGateway(IConfiguration configuration)
 {
+    private static string BankDescription(long orderCode)
+    {
+        const string digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        Span<char> encoded = stackalloc char[7];
+        for (var index = encoded.Length - 1; index >= 0; index--)
+        {
+            encoded[index] = digits[(int)(orderCode % 36)];
+            orderCode /= 36;
+        }
+        if (orderCode != 0) throw new InvalidOperationException("Mã đơn payOS vượt giới hạn nội dung chuyển khoản.");
+        return "TB" + new string(encoded);
+    }
+
     private static string? FirstNonBlank(string? first, string? second) =>
         !string.IsNullOrWhiteSpace(first) ? first : second;
     private string? ClientId => FirstNonBlank(configuration["PayOS:ClientId"], configuration["PAYOS_CLIENT_ID"]);
@@ -39,7 +52,7 @@ public sealed class PayOsGateway(IConfiguration configuration)
         {
             OrderCode = orderCode,
             Amount = amount,
-            Description = $"TB{orderCode % 10_000_000:D7}", // bank transfer content <= 9 characters
+            Description = BankDescription(orderCode), // unique within the 9-character bank transfer limit
             ReturnUrl = returnUrl,
             CancelUrl = returnUrl
         });

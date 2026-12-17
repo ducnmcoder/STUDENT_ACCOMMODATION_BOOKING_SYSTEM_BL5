@@ -9,7 +9,14 @@ public sealed record AvailableRoom(RoomItem Room, IReadOnlyList<AvailableSlot> S
 
 public sealed record BookingItem(long Id, string RoomCode, string Building, short Floor,
     DateTime StartAt, DateTime EndAt, string Status, string? Purpose, DateTime CreatedAt,
-    bool CanCancel);
+    bool CanCancel, string? CancellationReason);
+
+public sealed class MyBookingsViewModel
+{
+    public IReadOnlyList<BookingItem> Bookings { get; init; } = [];
+    public string? Status { get; init; }
+    public DateOnly Date { get; init; }
+}
 
 public sealed record BookingEligibility(string EnrollmentStatus, int? Score,
     int? Threshold, int? WeeklyLimit, int BookingsThisWeek, bool HasActivePolicy)

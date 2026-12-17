@@ -100,21 +100,33 @@ public sealed class StudentBookingService(
             b.CreatedAt >= weekStart && b.CreatedAt < weekStart.AddDays(7) &&
             b.Status != "REJECTED" && b.Status != "CANCELLED");
         return new BookingEligibility(enrollment,
-            policy is null ? null : hasUnpaidCompensation ? 0 : policy.MonthlyInitialScore + delta,
+            policy is null ? null : hasUnpaidCompensation ? 0 : Math.Max(0, policy.MonthlyInitialScore + delta),
             policy?.BookingBlockBelow, policy?.WeeklyBookingLimit, used, policy is not null);
     }
 
-    public async Task<IReadOnlyList<BookingItem>> GetBookingsAsync(int studentId)
+    public async Task<IReadOnlyList<BookingItem>> GetBookingsAsync(
+        int studentId, string? status, DateOnly date)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
+        var fromUtc = SystemTime.LocalDayStartUtc(date);
+        var toUtc = date != DateOnly.MaxValue
+            ? SystemTime.LocalDayStartUtc(date.AddDays(1))
+            : (DateTime?)null;
         return await (from booking in db.Bookings.AsNoTracking()
                       join room in db.Rooms.AsNoTracking() on booking.RoomId equals room.Id
-                      where booking.StudentId == studentId
+                      join cancellation in db.Cancellations.AsNoTracking()
+                          on booking.Id equals cancellation.BookingId into cancellationGroup
+                      from cancellation in cancellationGroup.DefaultIfEmpty()
+                      where booking.StudentId == studentId &&
+                            (status == null || booking.Status == status) &&
+                            booking.EndAt > fromUtc &&
+                            (!toUtc.HasValue || booking.StartAt < toUtc.Value)
                       orderby booking.StartAt descending, booking.Id descending
                       select new BookingItem(booking.Id, room.Code, room.Building, room.Floor,
                           booking.StartAt, booking.EndAt, booking.Status, booking.Purpose,
                           booking.CreatedAt,
-                          (booking.Status == "PENDING" || booking.Status == "APPROVED") && booking.StartAt > now))
+                          (booking.Status == "PENDING" || booking.Status == "APPROVED") && booking.StartAt > now,
+                          cancellation != null ? cancellation.Reason : null))
             .ToListAsync();
     }
 

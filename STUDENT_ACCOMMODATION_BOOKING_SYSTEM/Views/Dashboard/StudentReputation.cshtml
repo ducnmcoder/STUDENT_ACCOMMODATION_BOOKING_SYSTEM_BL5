@@ -41,7 +41,7 @@
 <section class="profile-card">
     <div class="card-heading">
         <span class="card-icon" aria-hidden="true">◷</span>
-        <div><h2>Lịch sử thay đổi điểm</h2><p>Các lần cộng và trừ điểm đã được ghi nhận.</p></div>
+        <div><h2>Lịch sử điểm và vi phạm</h2><p>Các lần vi phạm vẫn được ghi nhận khi điểm đã về 0.</p></div>
     </div>
     @if (Model.Events.Count == 0)
     {
@@ -77,8 +77,12 @@
                             {
                                 <small class="d-block text-muted">@item.Notes</small>
                             }
+                            @if (item.ScoreDelta == 0 && item.EventType is "NO_SHOW" or "LATE_CHECKIN" or "LATE_CHECKOUT" or "MISSING_ASSET" or "DAMAGED_ASSET")
+                            {
+                                <small class="d-block text-muted">Đã ghi nhận vi phạm, không trừ thêm điểm.</small>
+                            }
                         </td>
-                        <td class="text-end fw-semibold @(item.ScoreDelta < 0 ? "text-danger" : "text-success")">
+                        <td class="text-end fw-semibold @(item.ScoreDelta < 0 ? "text-danger" : item.ScoreDelta > 0 ? "text-success" : "text-muted")">
                             @(item.ScoreDelta > 0 ? "+" : "")@item.ScoreDelta
                         </td>
                     </tr>

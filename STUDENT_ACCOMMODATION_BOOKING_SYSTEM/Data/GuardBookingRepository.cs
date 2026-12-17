@@ -1,10 +1,14 @@
 ﻿
 using Microsoft.Data.SqlClient;
+using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Helpers;
 using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models;
 
 namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Data;
 
-public sealed class GuardBookingRepository(IConfiguration configuration, TimeProvider timeProvider)
+public sealed class GuardBookingRepository(
+    IConfiguration configuration,
+    TimeProvider timeProvider,
+    AutomaticBookingCancellationService autoCancellation)
 {
     private readonly string _connectionString =
         configuration.GetConnectionString("AccommodationDb")
@@ -44,7 +48,7 @@ public sealed class GuardBookingRepository(IConfiguration configuration, TimePro
             bookings.Add(new GuardBookingViewModel
             {
                 BookingId = reader.GetInt64(0),
-                StudentName = reader.GetString(1),
+                StudentName = TextHelper.FixEncoding(reader.GetString(1)),
                 StudentCode = reader.GetString(2),
                 RoomCode = reader.GetString(3),
                 StartAt = reader.GetDateTime(4),
@@ -126,7 +130,9 @@ public sealed class GuardBookingRepository(IConfiguration configuration, TimePro
             EXEC dbo.usp_RecordPenalty
                 @source_type = 'ATTENDANCE',
                 @source_id = @attendanceId,
-                @actor_account_id = @guardId;
+                @actor_account_id = @guardId,
+                @month_start = @monthStart,
+                @month_end = @monthEnd;
         END
 
         COMMIT TRANSACTION;
@@ -140,10 +146,16 @@ public sealed class GuardBookingRepository(IConfiguration configuration, TimePro
         await using var command = new SqlCommand(sql, connection);
         command.Parameters.AddWithValue("@bookingId", bookingId);
         command.Parameters.AddWithValue("@guardId", guardId);
-        command.Parameters.AddWithValue("@now", timeProvider.GetUtcNow().UtcDateTime);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var (monthStart, monthEnd) = SystemTime.LocalMonthBoundsUtc(now);
+        command.Parameters.AddWithValue("@now", now);
+        command.Parameters.AddWithValue("@monthStart", monthStart);
+        command.Parameters.AddWithValue("@monthEnd", monthEnd);
 
         var result = await command.ExecuteScalarAsync();
-        return Convert.ToInt32(result) == 1;
+        var succeeded = Convert.ToInt32(result) == 1;
+        if (succeeded) await autoCancellation.CancelSafelyAsync();
+        return succeeded;
     }
 
     public async Task<bool> CheckOutAsync(long bookingId, int guardId)
@@ -223,7 +235,7 @@ public sealed class GuardBookingRepository(IConfiguration configuration, TimePro
                 @occurredAt = actual_checkout_at
             FROM @created;
 
-            IF @checkoutId IS NOT NULL AND @lateMinutes > 0
+            IF @checkoutId IS NOT NULL AND @lateMinutes > 10
             BEGIN
                 DECLARE @policyId int;
                 DECLARE @penaltyDelta int;
@@ -231,11 +243,11 @@ public sealed class GuardBookingRepository(IConfiguration configuration, TimePro
                 SELECT TOP (1)
                     @policyId = policy_id,
                     @penaltyDelta = CASE
-                        WHEN @lateMinutes >= checkout_interval_min
+                        WHEN @lateMinutes > checkout_interval_min
                         THEN CASE
-                            WHEN (@lateMinutes / checkout_interval_min) * checkout_delta < checkout_cap_delta
+                            WHEN ((@lateMinutes - 1) / checkout_interval_min) * checkout_delta < checkout_cap_delta
                                 THEN checkout_cap_delta
-                            ELSE (@lateMinutes / checkout_interval_min) * checkout_delta
+                            ELSE ((@lateMinutes - 1) / checkout_interval_min) * checkout_delta
                         END
                         ELSE 0
                     END
@@ -252,7 +264,9 @@ public sealed class GuardBookingRepository(IConfiguration configuration, TimePro
                     EXEC dbo.usp_RecordPenalty
                         @source_type = 'CHECKOUT',
                         @source_id = @checkoutId,
-                        @actor_account_id = @guardId;
+                        @actor_account_id = @guardId,
+                        @month_start = @monthStart,
+                        @month_end = @monthEnd;
                 END
             END
         END
@@ -268,9 +282,15 @@ public sealed class GuardBookingRepository(IConfiguration configuration, TimePro
         await using var command = new SqlCommand(sql, connection);
         command.Parameters.AddWithValue("@bookingId", bookingId);
         command.Parameters.AddWithValue("@guardId", guardId);
-        command.Parameters.AddWithValue("@now", timeProvider.GetUtcNow().UtcDateTime);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var (monthStart, monthEnd) = SystemTime.LocalMonthBoundsUtc(now);
+        command.Parameters.AddWithValue("@now", now);
+        command.Parameters.AddWithValue("@monthStart", monthStart);
+        command.Parameters.AddWithValue("@monthEnd", monthEnd);
 
         var result = await command.ExecuteScalarAsync();
-        return Convert.ToInt32(result) == 1;
+        var succeeded = Convert.ToInt32(result) == 1;
+        if (succeeded) await autoCancellation.CancelSafelyAsync();
+        return succeeded;
     }
 }

@@ -24,6 +24,13 @@ public static class SystemTime
         return localStart.ToUniversalTime();
     }
 
+    public static (DateTime Start, DateTime End) LocalMonthBoundsUtc(DateTime utcValue)
+    {
+        var local = ToMachineLocal(utcValue);
+        var month = new DateOnly(local.Year, local.Month, 1);
+        return (LocalDayStartUtc(month), LocalDayStartUtc(month.AddMonths(1)));
+    }
+
     public static DateTime AsUtc(DateTime value) =>
         value.Kind == DateTimeKind.Utc
             ? value
