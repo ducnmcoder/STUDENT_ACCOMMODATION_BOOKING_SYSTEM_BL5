@@ -9,6 +9,7 @@ wwwroot\js\landing.js
 wwwroot\js\profile.js
 wwwroot\js\site.js
 wwwroot\js\student-rooms.js
+wwwroot\js\tab-session.js
 wwwroot\lib\bootstrap\dist\css\bootstrap-grid.css
 wwwroot\lib\bootstrap\dist\css\bootstrap-grid.css.map
 wwwroot\lib\bootstrap\dist\css\bootstrap-grid.min.css

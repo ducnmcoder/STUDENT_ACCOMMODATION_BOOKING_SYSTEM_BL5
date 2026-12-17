@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Data;
+using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Authentication;
 using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Hubs;
 using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Services;
 using System.Text;
@@ -13,6 +14,7 @@ if (builder.Environment.IsDevelopment())
     builder.Configuration.AddJsonFile("appsettings.Development.local.json", optional: true, reloadOnChange: true);
 
 builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddTabSessions();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 
 // Cấu hình kết nối SQL Server qua Entity Framework Core
@@ -43,17 +45,7 @@ builder.Services.AddHostedService<PayOsReconciliationBackgroundService>();
 builder.Services.AddSignalR();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
-    {
-        options.LoginPath = "/login";
-        options.AccessDeniedPath = "/access-denied";
-        options.Cookie.Name = "SABS.Auth";
-        options.Cookie.HttpOnly = true;
-        options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-        options.ExpireTimeSpan = TimeSpan.FromHours(8);
-        options.SlidingExpiration = true;
-    })
+    .AddCookie(TabSession.ConfigureCookie)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
@@ -97,6 +89,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseMiddleware<TabSessionMiddleware>();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();

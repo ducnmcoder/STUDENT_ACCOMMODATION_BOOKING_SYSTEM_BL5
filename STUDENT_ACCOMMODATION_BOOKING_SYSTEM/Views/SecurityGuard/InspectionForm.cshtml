@@ -50,6 +50,8 @@
             </nav>
 
             <div class="sidebar-bottom">
+
+                @await Html.PartialAsync("_NewTabLogin")
                 <form asp-controller="Account" asp-action="Logout" method="post">
                     <button type="submit" class="logout-button">
                         <span aria-hidden="true">↪</span> Đăng xuất
@@ -183,7 +185,7 @@
         GuardDialog.bindPostForms(
         "#inspection-form",
         "Xác nhận lưu biên bản kiểm tra thiết bị?",
-        "/security-guard/inspections"
+        "@Url.Content("~/security-guard/inspections")"
         );
     </script>
 

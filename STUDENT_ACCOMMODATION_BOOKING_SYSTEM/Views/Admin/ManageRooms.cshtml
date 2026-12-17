@@ -161,7 +161,7 @@
         function confirmDelete(roomId, roomCode) {
             if (confirm(`Bạn có chắc chắn muốn xóa phòng "${roomCode}"?\n\nLưu ý: Không thể xóa phòng đang có booking hoặc dữ liệu liên quan.`)) {
                 const form = document.getElementById('deleteForm');
-                form.action = `/admin/rooms/delete/${roomId}`;
+                form.action = `@Url.Content("~/admin/rooms/delete/")${roomId}`;
                 form.submit();
             }
         }

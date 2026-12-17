@@ -1,4 +1,4 @@
-@using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Helpers
+﻿@using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Helpers
 @{
     string activeMenu = ViewData["ActiveMenu"] as string ?? "assets";
     string staffName = ViewData["StaffName"] as string ?? "Đỗ Kỹ Thuật";
@@ -72,6 +72,7 @@
 
     <!-- Chân Sidebar: Thông tin nhân viên & Nút Đăng xuất đầy đủ chữ -->
     <div class="sidebar-bottom">
+        @await Html.PartialAsync("_NewTabLogin")
         <a href="/facilities-staff" class="sidebar-user text-decoration-none" title="Xem hồ sơ nhân viên">
             <span class="avatar">@(string.IsNullOrEmpty(staffName) ? "Đ" : staffName.Substring(0, 1).ToUpperInvariant())</span>
             <span>

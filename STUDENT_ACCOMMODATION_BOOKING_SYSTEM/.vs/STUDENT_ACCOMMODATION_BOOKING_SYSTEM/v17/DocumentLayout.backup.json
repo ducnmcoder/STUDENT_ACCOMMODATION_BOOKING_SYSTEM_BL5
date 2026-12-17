@@ -7,16 +7,52 @@
       "RelativeMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|solutionrelative:appsettings.development.local.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
     },
     {
+      "AbsoluteMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|c:\\semester7\\prn222\\bl5\\student_accommodation_booking_system_bl5\\student_accommodation_booking_system\\appsettings.development.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|solutionrelative:appsettings.development.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|c:\\semester7\\prn222\\bl5\\student_accommodation_booking_system_bl5\\student_accommodation_booking_system\\views\\account\\login.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|solutionrelative:views\\account\\login.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|c:\\semester7\\prn222\\bl5\\student_accommodation_booking_system_bl5\\student_accommodation_booking_system\\controllers\\accountcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|solutionrelative:controllers\\accountcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|c:\\semester7\\prn222\\bl5\\student_accommodation_booking_system_bl5\\student_accommodation_booking_system\\controllers\\homecontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|solutionrelative:controllers\\homecontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|c:\\semester7\\prn222\\bl5\\student_accommodation_booking_system_bl5\\student_accommodation_booking_system\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|solutionrelative:program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|c:\\semester7\\prn222\\bl5\\student_accommodation_booking_system_bl5\\student_accommodation_booking_system\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
-      "RelativeMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|solutionrelative:appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+      "AbsoluteMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|c:\\semester7\\prn222\\bl5\\student_accommodation_booking_system_bl5\\student_accommodation_booking_system\\controllers\\admincontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|solutionrelative:controllers\\admincontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|c:\\semester7\\prn222\\bl5\\student_accommodation_booking_system_bl5\\student_accommodation_booking_system\\appsettings.development.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
-      "RelativeMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|solutionrelative:appsettings.development.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+      "AbsoluteMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|c:\\semester7\\prn222\\bl5\\student_accommodation_booking_system_bl5\\student_accommodation_booking_system\\hubs\\occupancyhub.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|solutionrelative:hubs\\occupancyhub.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|c:\\semester7\\prn222\\bl5\\student_accommodation_booking_system_bl5\\student_accommodation_booking_system\\views\\home\\index.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|solutionrelative:views\\home\\index.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|c:\\semester7\\prn222\\bl5\\student_accommodation_booking_system_bl5\\student_accommodation_booking_system\\wwwroot\\js\\guard-dialog.js||{14D17961-FE51-464D-9111-C4AF11D7D99A}",
+      "RelativeMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|solutionrelative:wwwroot\\js\\guard-dialog.js||{14D17961-FE51-464D-9111-C4AF11D7D99A}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|c:\\semester7\\prn222\\bl5\\student_accommodation_booking_system_bl5\\student_accommodation_booking_system\\wwwroot\\images\\fpt.jpg||{177559E0-D141-11D0-92DF-00A0C9138C45}",
+      "RelativeMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|solutionrelative:wwwroot\\images\\fpt.jpg||{177559E0-D141-11D0-92DF-00A0C9138C45}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|c:\\semester7\\prn222\\bl5\\student_accommodation_booking_system_bl5\\student_accommodation_booking_system\\properties\\launchsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|solutionrelative:properties\\launchsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|c:\\semester7\\prn222\\bl5\\student_accommodation_booking_system_bl5\\student_accommodation_booking_system\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|solutionrelative:appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{DF4C7951-831F-45E6-9106-1AA6FF275939}|STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj|c:\\semester7\\prn222\\bl5\\student_accommodation_booking_system_bl5\\student_accommodation_booking_system\\student_accommodation_booking_system.csproj||{04B8AB82-A572-4FEF-95CE-5222444B6B64}|",
@@ -38,11 +74,49 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 2,
+          "SelectedChildIndex": 4,
           "Children": [
             {
               "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "Login.cshtml",
+              "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Views\\Account\\Login.cshtml",
+              "RelativeDocumentMoniker": "Views\\Account\\Login.cshtml",
+              "ToolTip": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Views\\Account\\Login.cshtml*",
+              "RelativeToolTip": "Views\\Account\\Login.cshtml*",
+              "ViewState": "AgIAAB4AAAAAAAAAAAAAABwAAAAaAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-12-17T02:59:19.666Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
               "DocumentIndex": 3,
+              "Title": "AccountController.cs",
+              "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Controllers\\AccountController.cs",
+              "RelativeDocumentMoniker": "Controllers\\AccountController.cs",
+              "ToolTip": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Controllers\\AccountController.cs",
+              "RelativeToolTip": "Controllers\\AccountController.cs",
+              "ViewState": "AgIAAAoAAAAAAAAAAAAAABIAAABLAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-17T02:54:03.113Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Program.cs",
+              "RelativeDocumentMoniker": "Program.cs",
+              "ToolTip": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Program.cs",
+              "RelativeToolTip": "Program.cs",
+              "ViewState": "AgIAAEwAAAAAAAAAAAAswGkAAAAnAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-14T02:51:37.563Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
               "Title": "appsettings.Development.json",
               "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\appsettings.Development.json",
               "RelativeDocumentMoniker": "appsettings.Development.json",
@@ -50,19 +124,8 @@
               "RelativeToolTip": "appsettings.Development.json",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAYAAAADAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2026-12-02T11:33:51.93Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "appsettings.json",
-              "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\appsettings.json",
-              "RelativeDocumentMoniker": "appsettings.json",
-              "ToolTip": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\appsettings.json",
-              "RelativeToolTip": "appsettings.json",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAQAAAAKAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2026-12-02T11:33:30.887Z"
+              "WhenOpened": "2026-12-02T11:33:51.93Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
@@ -79,19 +142,103 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "Program.cs",
-              "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Program.cs",
-              "RelativeDocumentMoniker": "Program.cs",
-              "ToolTip": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Program.cs",
-              "RelativeToolTip": "Program.cs",
-              "ViewState": "AgIAAEYAAAAAAAAAAAAswFkAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-12-14T02:51:37.563Z"
+              "DocumentIndex": 9,
+              "Title": "guard-dialog.js",
+              "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\wwwroot\\js\\guard-dialog.js",
+              "RelativeDocumentMoniker": "wwwroot\\js\\guard-dialog.js",
+              "ToolTip": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\wwwroot\\js\\guard-dialog.js",
+              "RelativeToolTip": "wwwroot\\js\\guard-dialog.js",
+              "ViewState": "AgIAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001646|",
+              "WhenOpened": "2026-12-16T13:50:26.713Z"
             },
             {
               "$type": "Document",
               "DocumentIndex": 4,
+              "Title": "HomeController.cs",
+              "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Controllers\\HomeController.cs",
+              "RelativeDocumentMoniker": "Controllers\\HomeController.cs",
+              "ToolTip": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Controllers\\HomeController.cs",
+              "RelativeToolTip": "Controllers\\HomeController.cs",
+              "ViewState": "AgIAAAYAAAAAAAAAAAAAABMAAAAwAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-17T02:57:17.115Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "Index.cshtml",
+              "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Views\\Home\\Index.cshtml",
+              "RelativeDocumentMoniker": "Views\\Home\\Index.cshtml",
+              "ToolTip": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Views\\Home\\Index.cshtml",
+              "RelativeToolTip": "Views\\Home\\Index.cshtml",
+              "ViewState": "AgIAAJABAAAAAAAAAAAvwJoBAAA5AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2026-12-17T02:58:11.389Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "OccupancyHub.cs",
+              "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Hubs\\OccupancyHub.cs",
+              "RelativeDocumentMoniker": "Hubs\\OccupancyHub.cs",
+              "ToolTip": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Hubs\\OccupancyHub.cs",
+              "RelativeToolTip": "Hubs\\OccupancyHub.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-17T03:09:49.461Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "AdminController.cs",
+              "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Controllers\\AdminController.cs",
+              "RelativeDocumentMoniker": "Controllers\\AdminController.cs",
+              "ToolTip": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Controllers\\AdminController.cs",
+              "RelativeToolTip": "Controllers\\AdminController.cs",
+              "ViewState": "AgIAAMYAAAAAAAAAAAAIwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-17T03:10:45.991Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 10,
+              "Title": "FPT.jpg - Bitmap [220x220, 24 bit, JPG]",
+              "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\wwwroot\\images\\FPT.jpg",
+              "RelativeDocumentMoniker": "wwwroot\\images\\FPT.jpg",
+              "ToolTip": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\wwwroot\\images\\FPT.jpg - Bitmap [220x220, 24 bit, JPG]",
+              "RelativeToolTip": "wwwroot\\images\\FPT.jpg - Bitmap [220x220, 24 bit, JPG]",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001533|",
+              "WhenOpened": "2026-12-16T13:50:16.74Z",
+              "EditorCaption": " - Bitmap [220x220, 24 bit, JPG]"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 11,
+              "Title": "launchSettings.json",
+              "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Properties\\launchSettings.json",
+              "RelativeDocumentMoniker": "Properties\\launchSettings.json",
+              "ToolTip": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Properties\\launchSettings.json",
+              "RelativeToolTip": "Properties\\launchSettings.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-12-16T13:49:49.977Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 12,
+              "Title": "appsettings.json",
+              "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\appsettings.json",
+              "RelativeDocumentMoniker": "appsettings.json",
+              "ToolTip": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\appsettings.json",
+              "RelativeToolTip": "appsettings.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAQAAAAKAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-12-02T11:33:30.887Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 13,
               "Title": "STUDENT_ACCOMMODATION_BOOKING_SYSTEM",
               "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj",
               "RelativeDocumentMoniker": "STUDENT_ACCOMMODATION_BOOKING_SYSTEM.csproj",
@@ -102,7 +249,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 6,
+              "DocumentIndex": 15,
               "Title": "AccommodationDbContext.cs",
               "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Data\\AccommodationDbContext.cs",
               "RelativeDocumentMoniker": "Data\\AccommodationDbContext.cs",
@@ -114,7 +261,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 5,
+              "DocumentIndex": 14,
               "Title": "AuthApiController.cs",
               "DocumentMoniker": "C:\\Semester7\\PRN222\\BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM_BL5\\STUDENT_ACCOMMODATION_BOOKING_SYSTEM\\Controllers\\AuthApiController.cs",
               "RelativeDocumentMoniker": "Controllers\\AuthApiController.cs",

@@ -1,10 +1,11 @@
 using PayOS;
 using PayOS.Models.V2.PaymentRequests;
 using PayOS.Models.Webhooks;
+using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Authentication;
 
 namespace STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Services;
 
-public sealed class PayOsGateway(IConfiguration configuration)
+public sealed class PayOsGateway(IConfiguration configuration, IHttpContextAccessor httpContextAccessor)
 {
     private static string BankDescription(long orderCode)
     {
@@ -46,7 +47,9 @@ public sealed class PayOsGateway(IConfiguration configuration)
 
     public async Task<CreatePaymentLinkResponse> CreateAsync(long orderCode, long amount, long incidentId)
     {
-        var returnUrl = $"{PublicBaseUrl}/student/compensation/{incidentId}/payment-return";
+        var tabId = httpContextAccessor.HttpContext is { } context ? TabSession.Id(context) : null;
+        var sessionPath = tabId is null ? "" : $"{TabSession.RoutePrefix}/{tabId}";
+        var returnUrl = $"{PublicBaseUrl}{sessionPath}/student/compensation/{incidentId}/payment-return";
         using var client = Client();
         return await client.PaymentRequests.CreateAsync(new CreatePaymentLinkRequest
         {

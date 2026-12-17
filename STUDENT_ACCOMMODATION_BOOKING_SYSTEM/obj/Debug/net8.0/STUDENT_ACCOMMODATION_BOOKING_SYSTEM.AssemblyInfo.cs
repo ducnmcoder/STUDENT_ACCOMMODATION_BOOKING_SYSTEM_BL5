@@ -15,7 +15,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("STUDENT_ACCOMMODATION_BOOKING_SYSTEM")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+908357260d4cf0bd1f72687dce47cf8b615f9d62")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d3714a5bf979c7c3f80126a1d605dba9541ddfb5")]
 [assembly: System.Reflection.AssemblyProductAttribute("STUDENT_ACCOMMODATION_BOOKING_SYSTEM")]
 [assembly: System.Reflection.AssemblyTitleAttribute("STUDENT_ACCOMMODATION_BOOKING_SYSTEM")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

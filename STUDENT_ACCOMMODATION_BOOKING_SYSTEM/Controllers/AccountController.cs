@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
+using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Authentication;
 using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Data;
 using STUDENT_ACCOMMODATION_BOOKING_SYSTEM.Models;
 
@@ -16,7 +17,7 @@ public sealed class AccountController(AccountRepository accounts, ILogger<Accoun
     public IActionResult Login(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true) return RedirectToAction("Index", "Home");
-        ViewData["ReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
+        ViewData["ReturnUrl"] = TabSession.ReturnUrl(HttpContext, returnUrl);
         return View(new LoginInput());
     }
 
@@ -24,7 +25,8 @@ public sealed class AccountController(AccountRepository accounts, ILogger<Accoun
     [AllowAnonymous]
     public async Task<IActionResult> Login(LoginInput input, string? returnUrl = null)
     {
-        ViewData["ReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
+        returnUrl = TabSession.ReturnUrl(HttpContext, returnUrl);
+        ViewData["ReturnUrl"] = returnUrl;
         if (!ModelState.IsValid) return View(input);
 
         AccountRecord? account;
@@ -55,7 +57,8 @@ public sealed class AccountController(AccountRepository accounts, ILogger<Accoun
         {
             new Claim(ClaimTypes.NameIdentifier, account.Id.ToString()),
             new Claim(ClaimTypes.Name, account.FullName),
-            new Claim(ClaimTypes.Role, account.Role)
+            new Claim(ClaimTypes.Role, account.Role),
+            new Claim(TabSession.ClaimType, TabSession.Id(HttpContext)!)
         };
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)));

@@ -1,4 +1,4 @@
-@using System.Security.Claims
+﻿@using System.Security.Claims
 @{
     var name = User.FindFirstValue(ClaimTypes.Name);
     if (string.IsNullOrWhiteSpace(name)) name = "Sinh viên";
@@ -27,6 +27,7 @@
                 <a class="nav-entry @(current == "compensation" ? "active" : "")" asp-controller="StudentCompensation" asp-action="Index"><span class="nav-icon" aria-hidden="true">▤</span> Đền bù thiệt hại</a>
             </nav>
             <div class="sidebar-bottom">
+                @await Html.PartialAsync("_NewTabLogin")
                 <div class="sidebar-user"><span class="avatar">@name[..1].ToUpperInvariant()</span><span><strong>@name</strong><small>Sinh viên</small></span></div>
                 <form asp-controller="Account" asp-action="Logout" method="post">
                     <button type="submit" class="logout-button"><span aria-hidden="true">↪</span> Đăng xuất</button>
